@@ -208,12 +208,17 @@ export default function HomePage() {
                   />
                 </div>
                 <span className="absolute right-2 top-2 rounded border border-line/60 bg-ink-900/80 px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-fg-mute">
-                  {item.template.regime}
+                  {FAMILY_LABEL[item.template.family]}
                 </span>
               </div>
               <div className="p-3">
                 <p className="text-[12.5px] font-semibold leading-tight">{item.template.title}</p>
-                <p className="mt-0.5 text-[10.5px] text-fg-mute">{item.template.subtitle}</p>
+                <p className="mt-0.5 flex items-baseline gap-1 text-[10.5px] text-fg-mute">
+                  <span className="truncate">{item.template.subtitle}</span>
+                  <span className="shrink-0 font-mono text-[8.5px] uppercase tracking-wider text-fg-mute/70">
+                    {item.template.regime}
+                  </span>
+                </p>
                 <div className="mt-2 flex items-center justify-between border-t border-line/40 pt-2 font-mono text-[9.5px]">
                   <span className="text-spark-cyan">U_th {item.vth}</span>
                   <span className="text-fg-mute">Z_th {item.rth}</span>
@@ -254,7 +259,12 @@ export default function HomePage() {
               </div>
               <div className="p-3">
                 <p className="text-[12.5px] font-semibold leading-tight">{item.template.title}</p>
-                <p className="mt-0.5 text-[10.5px] text-fg-mute">{item.template.subtitle}</p>
+                <p className="mt-0.5 flex items-baseline gap-1 text-[10.5px] text-fg-mute">
+                  <span className="truncate">{item.template.subtitle}</span>
+                  <span className="shrink-0 font-mono text-[8.5px] uppercase tracking-wider text-fg-mute/70">
+                    {item.template.regime}
+                  </span>
+                </p>
                 <div className="mt-2 flex items-center justify-between border-t border-line/40 pt-2 font-mono text-[9.5px]">
                   <span className="text-spark-cyan">U_th {item.vth}</span>
                   <span className="text-fg-mute">Z_th {item.rth}</span>
