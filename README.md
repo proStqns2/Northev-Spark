@@ -2,6 +2,9 @@
 
 **Studio de montages électriques & équivalents Thévenin / Norton**, avec collaboration temps réel, historique en base de données et agents IA spécialisés.
 
+> **🌐 Site en ligne : [northev-spark-seven.vercel.app](https://northev-spark-seven.vercel.app)**
+> Rien à installer — le studio, la bibliothèque et l'atelier collaboratif tournent déjà.
+
 Construit avec **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS** et un **solveur nodal complexe** écrit de zéro — aucune bibliothèque de simulation : chaque résultat affiché est calculé, puis recoupé par une vérification indépendante.
 
 ---
@@ -248,6 +251,11 @@ chat) et le canal `BroadcastChannel` côté navigateur, tous deux dans Next.
 En production, le même build se déploie tel quel sur Vercel : `next build`
 puis fonctions serverless, les variables (`SECRET_KEY`, `SUPABASE_*`, clés IA)
 étant fournies par l'environnement.
+
+L'instance publique : **<https://northev-spark-seven.vercel.app>** — déployée depuis
+cette branche, chaque `git push` sur `main` ou sur la branche de travail peut
+produire un nouveau déploiement. Vérification rapide de l'état du service :
+<https://northev-spark-seven.vercel.app/api/health>.
 
 ### Symboles normalisés
 
