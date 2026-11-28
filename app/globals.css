@@ -306,3 +306,209 @@ input[type='range']::-webkit-slider-thumb {
     radial-gradient(circle at 20% 0%, rgba(56, 225, 230, 0.07), transparent 45%),
     radial-gradient(circle at 85% 10%, rgba(164, 121, 255, 0.08), transparent 40%);
 }
+
+/* ==========================================================================
+   PAGE DE GARDE — thème « faisceau »
+   --------------------------------------------------------------------------
+   La page d'accueil emprunte l'ambiance de la référence fournie : chambre
+   noire, béton pâle, et un faisceau de lumière orange qui découpe l'image.
+
+   Tout est scopé sous `.cover`, posé sur la seule page d'accueil : on ne
+   redéfinit que les variables de couleur, donc `panel`, `chip`, `btn`,
+   `label-xs`, `border-line`, `bg-ink-*`… suivent sans être réécrites, et le
+   reste du site garde son thème (nuit, aurore, carbone ou labo).
+   ========================================================================== */
+/* Les jetons sont posés sur `body` (et non sur `.cover`) pour que la barre de
+   navigation et le pied de page, qui sont ses frères, héritent eux aussi de la
+   chambre noire et de la braise. `:has()` ne s'active que lorsque la page de
+   garde est montée : les autres pages gardent leur thème intact. */
+body:has(.cover) {
+  --nav-accent: #ff8a3c;
+  --ink-950: 8 7 5;
+  --ink-900: 14 12 9;
+  --ink-850: 19 16 12;
+  --ink-800: 26 21 16;
+  --ink-700: 36 29 23;
+  --line: 48 39 31;
+  --fg: 242 237 230;
+  --fg-soft: 181 169 156;
+  --fg-mute: 130 118 106;
+  --accent: 255 106 43;
+  --accent-2: 255 184 119;
+  --grid-color: 255 168 110;
+  color-scheme: dark;
+}
+
+/* Accents cyan de la navigation et du pied de page, repris en braise sur
+   l'accueil. On retouche les jetons produits par Tailwind, pas les composants :
+   aucune page n'est modifiée, aucun style n'est dupliqué. */
+body:has(.cover) .text-spark-cyan,
+body:has(.cover) .hover\:text-spark-cyan:hover,
+body:has(.cover) .group:hover .group-hover\:text-spark-cyan {
+  color: var(--nav-accent);
+}
+body:has(.cover) .text-spark-violet {
+  color: #ffb877;
+}
+body:has(.cover) .hover\:border-spark-cyan\/50:hover,
+body:has(.cover) .group:hover .group-hover\:border-spark-cyan\/50 {
+  border-color: rgb(255 138 60 / 0.5);
+}
+body:has(.cover) .bg-spark-cyan\/10 {
+  background-color: rgb(255 122 43 / 0.1);
+}
+body:has(.cover) .via-spark-cyan {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--nav-accent), var(--tw-gradient-to);
+}
+
+.cover {
+  background-color: rgb(var(--ink-950));
+  color: rgb(var(--fg));
+}
+
+/* grain : la pellicule de la référence */
+.cover-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* halo au sol */
+.cover-floor {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -12%;
+  height: 55%;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 100% at 62% 100%,
+    rgba(255, 122, 44, 0.22),
+    rgba(255, 106, 43, 0.06) 45%,
+    transparent 72%
+  );
+}
+
+/* blocs de béton pâle dans la pénombre */
+.cover-block {
+  position: absolute;
+  pointer-events: none;
+  background: linear-gradient(180deg, #3a342d 0%, #211c17 42%, #100d0a 100%);
+  border-top: 1px solid rgba(226, 214, 199, 0.35);
+  box-shadow:
+    0 -14px 40px -18px rgba(255, 190, 140, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* filet vertical lumineux d'une tour lointaine */
+.cover-slit {
+  position: absolute;
+  width: 6px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #ffd9b0, #ff7a2b 60%, #a83c0c);
+  box-shadow: 0 0 18px 4px rgba(255, 138, 60, 0.55);
+  pointer-events: none;
+}
+
+/* micro-libellés de la page de garde */
+.cover-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(var(--fg-mute));
+}
+
+.cover-tick {
+  display: inline-block;
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 106, 43, 0), #ff6a2b);
+}
+
+/* boutons : angles francs, lumière nette */
+.cover-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 3rem;
+  padding: 0 1.35rem;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: #180a04;
+  background: linear-gradient(180deg, #ffb877 0%, #ff7a2b 42%, #f0570f 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 138, 60, 0.25),
+    0 18px 40px -18px rgba(255, 106, 43, 0.85);
+  transition: filter 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.cover-btn:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 1px rgba(255, 170, 110, 0.4),
+    0 22px 50px -18px rgba(255, 106, 43, 0.95);
+}
+.cover-btn:active {
+  transform: translateY(1px);
+}
+
+.cover-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 3rem;
+  padding: 0 1.2rem;
+  border-radius: 2px;
+  border: 1px solid rgba(226, 214, 199, 0.22);
+  background: rgba(10, 8, 6, 0.55);
+  color: rgb(var(--fg));
+  font-size: 13px;
+  font-weight: 500;
+  backdrop-filter: blur(6px);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+.cover-btn-ghost:hover {
+  border-color: rgba(255, 138, 60, 0.6);
+  background: rgba(255, 106, 43, 0.08);
+}
+.cover-btn-ghost:active {
+  transform: translateY(1px);
+}
+
+/* carte de la page de garde */
+.cover-card {
+  position: relative;
+  border: 1px solid rgb(var(--line) / 0.9);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgb(var(--ink-900) / 0.9), rgb(var(--ink-950) / 0.95));
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+.cover-card:hover {
+  border-color: rgba(255, 138, 60, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 24px 60px -34px rgba(255, 106, 43, 0.7);
+}
+
+/* filet horizontal dégradé */
+.cover-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--line)), transparent);
+}
+
+/* le mot mis en lumière dans le titre de la page de garde */
+.cover-word {
+  background-image: linear-gradient(180deg, #fff3e4 0%, #ffb877 38%, #ff6a2b 74%, #e14a0c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 46px rgba(255, 106, 43, 0.35);
+}

@@ -24,13 +24,14 @@ import { cn } from '@/lib/utils';
  * construction de la page), pas d'une maquette figée.
  */
 
-const WIRE = 'rgb(var(--fg-soft) / 0.52)';
-const INK = 'rgb(var(--ink-950) / 0.92)';
+const WIRE = 'rgb(226 214 199 / 0.42)';
+const INK = 'rgb(var(--ink-950) / 0.94)';
 const MUTE = 'rgb(var(--fg-mute))';
 const SOFT = 'rgb(var(--fg-soft))';
-const CYAN = '#38e1e6';
-const AMBER = '#ffc266';
-const BLUE = '#4f9dff';
+/* palette du faisceau : métal pâle, braise, or */
+const METAL = '#f0e9e0';
+const EMBER = '#ff7a2b';
+const GOLD = '#ffc98a';
 const MONO = '"JetBrains Mono Variable", ui-monospace, monospace';
 
 /* ------------------------------------------------ briques de dessin (SVG) */
@@ -73,7 +74,7 @@ function Resistor({
   cx,
   cy,
   vertical = false,
-  color = CYAN,
+  color = METAL,
 }: {
   cx: number;
   cy: number;
@@ -106,7 +107,7 @@ function Resistor({
 }
 
 /** source de tension : pile à deux plaques, la longue porte le + */
-function Battery({ cx, cy, color = AMBER }: { cx: number; cy: number; color?: string }) {
+function Battery({ cx, cy, color = EMBER }: { cx: number; cy: number; color?: string }) {
   return (
     <g stroke={color} strokeLinecap="round" fill="none">
       <line x1={cx - 9} y1={cy - 3.5} x2={cx + 9} y2={cy - 3.5} strokeWidth={1.8} />
@@ -121,7 +122,7 @@ function Battery({ cx, cy, color = AMBER }: { cx: number; cy: number; color?: st
 }
 
 /** source de courant : cercle + flèche, le courant monte vers A */
-function CurrentSource({ cx, cy, color = BLUE }: { cx: number; cy: number; color?: string }) {
+function CurrentSource({ cx, cy, color = GOLD }: { cx: number; cy: number; color?: string }) {
   return (
     <g>
       <circle cx={cx} cy={cy} r={14} fill={INK} stroke={color} strokeWidth={1.7} />
@@ -136,8 +137,8 @@ function Terminal({ x, y, name }: { x: number; y: number; name: string }) {
   return (
     <g>
       <line x1={x - 22} y1={y} x2={x - 3.6} y2={y} stroke={WIRE} strokeWidth={1.5} strokeLinecap="round" />
-      <circle cx={x} cy={y} r={3.6} fill={INK} stroke={CYAN} strokeWidth={1.5} />
-      <Label x={x + 7} y={y} anchor="start" size={8.2} fill={CYAN}>
+      <circle cx={x} cy={y} r={3.6} fill={INK} stroke={METAL} strokeWidth={1.5} />
+      <Label x={x + 7} y={y} anchor="start" size={8.2} fill={METAL}>
         {name}
       </Label>
     </g>
@@ -187,30 +188,30 @@ export function HeroEquivalent({
   const norton = model === 'norton';
 
   const cells = [
-    { key: 'U_th', value: vth, tone: 'text-spark-cyan', active: !norton, hint: 'à vide' },
-    { key: norton ? 'R_N' : 'R_th', value: rth, tone: 'text-spark-violet', active: true, hint: 'dipôle éteint' },
-    { key: 'I_N', value: inorton, tone: 'text-spark-amber', active: norton, hint: 'court-circuit' },
+    { key: 'U_th', value: vth, tone: 'text-[#ffb877]', active: !norton, hint: 'à vide' },
+    { key: norton ? 'R_N' : 'R_th', value: rth, tone: 'text-[#f0e9e0]', active: true, hint: 'dipôle éteint' },
+    { key: 'I_N', value: inorton, tone: 'text-[#ff9b5c]', active: norton, hint: 'court-circuit' },
   ];
 
   return (
-    <div className="panel group relative overflow-hidden">
+    <div className="cover-card group relative overflow-hidden">
       {/* liseré supérieur : la seule « décoration » du panneau */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-spark-cyan/50 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#ff7a2b]/70 to-transparent" />
 
       {/* ------------------------------------------------------- barre de titre */}
       <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-spark-coral/70" />
-            <span className="h-2 w-2 rounded-full bg-spark-amber/70" />
-            <span className="h-2 w-2 rounded-full bg-spark-green/70" />
+            <span className="h-2 w-2 rounded-full bg-[#ff5a10]/80" />
+            <span className="h-2 w-2 rounded-full bg-[#ff9b5c]/70" />
+            <span className="h-2 w-2 rounded-full bg-[#c9bfb2]/50" />
           </span>
           <span className="ml-1 truncate font-mono text-[10.5px] text-fg-mute">
             diviseur-thevenin.circ <span className="text-fg-mute/50">·</span> A/B
           </span>
         </div>
-        <span className="chip shrink-0 border-spark-green/30 bg-spark-green/10 text-[10px] text-spark-green">
-          <span className="h-1 w-1 animate-pulse rounded-full bg-spark-green" /> en direct
+        <span className="chip shrink-0 border-[#ff8a3c]/35 bg-[#ff7a2b]/10 text-[10px] text-[#ffc98a]">
+          <span className="h-1 w-1 animate-pulse rounded-full bg-[#ff7a2b]" /> en direct
         </span>
       </div>
 
@@ -238,9 +239,9 @@ export function HeroEquivalent({
               aria-selected={model === tab.id}
               onClick={() => setModel(tab.id)}
               className={cn(
-                'rounded-[6px] px-2.5 py-1 font-mono text-[10.5px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark-cyan/50',
+                'rounded-[6px] px-2.5 py-1 font-mono text-[10.5px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8a3c]/50',
                 model === tab.id
-                  ? 'bg-spark-cyan/15 text-spark-cyan shadow-[inset_0_0_0_1px_rgba(56,225,230,.28)]'
+                  ? 'bg-[#ff7a2b]/15 text-[#ffc98a] shadow-[inset_0_0_0_1px_rgba(255,122,43,.35)]'
                   : 'text-fg-mute hover:bg-ink-800/70 hover:text-fg-soft',
               )}
             >
@@ -264,7 +265,7 @@ export function HeroEquivalent({
         >
           <defs>
             <marker id="hero-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0.6 L 7 4 L 0 7.4 z" fill={CYAN} opacity={0.65} />
+              <path d="M 0 0.6 L 7 4 L 0 7.4 z" fill={METAL} opacity={0.65} />
             </marker>
           </defs>
 
@@ -278,7 +279,7 @@ export function HeroEquivalent({
           <Label x={336} y={30} anchor="start" size={7.2} fill={MUTE} spacing="0.16em">
             ÉQUIVALENT
           </Label>
-          <Label x={448} y={44} anchor="end" size={9} fill={norton ? BLUE : CYAN}>
+          <Label x={448} y={44} anchor="end" size={9} fill={norton ? GOLD : EMBER}>
             {norton ? 'Norton' : 'Thévenin'}
           </Label>
 
@@ -286,7 +287,7 @@ export function HeroEquivalent({
           <path
             d="M 58 84 H 164 V 222 H 58 Z"
             fill="none"
-            stroke={CYAN}
+            stroke={METAL}
             strokeWidth={1.6}
             strokeDasharray="2 12"
             opacity={0.32}
@@ -309,13 +310,13 @@ export function HeroEquivalent({
           <Battery cx={58} cy={153} />
           <Ground x={111} y={222} />
 
-          <Label x={111} y={68} size={8.4} fill={CYAN}>
+          <Label x={111} y={68} size={8.4} fill={METAL}>
             {`R₁ = ${values.r1}`}
           </Label>
-          <Label x={164} y={124} size={8.4} fill={CYAN}>
+          <Label x={164} y={124} size={8.4} fill={METAL}>
             {`R₂ = ${values.r2}`}
           </Label>
-          <Label x={72} y={161} anchor="start" size={8.4} fill={AMBER}>
+          <Label x={72} y={161} anchor="start" size={8.4} fill={EMBER}>
             {`E = ${values.e}`}
           </Label>
 
@@ -327,11 +328,11 @@ export function HeroEquivalent({
 
           {/* --- le signe d'équivalence */}
           <g opacity={0.5}>
-            <line x1={206} y1={153} x2={228} y2={153} stroke={CYAN} strokeWidth={1.2} strokeDasharray="3 4" />
-            <line x1={272} y1={153} x2={318} y2={153} stroke={CYAN} strokeWidth={1.2} strokeDasharray="3 4" />
+            <line x1={206} y1={153} x2={228} y2={153} stroke={METAL} strokeWidth={1.2} strokeDasharray="3 4" />
+            <line x1={272} y1={153} x2={318} y2={153} stroke={METAL} strokeWidth={1.2} strokeDasharray="3 4" />
           </g>
-          <rect x={230} y={139} width={40} height={28} rx={8} fill={INK} stroke={CYAN} strokeOpacity={0.35} strokeWidth={1.2} />
-          <text x={250} y={153} textAnchor="middle" dominantBaseline="middle" fontSize={15} fontFamily={MONO} fill={CYAN} opacity={0.9}>
+          <rect x={230} y={139} width={40} height={28} rx={8} fill={INK} stroke={METAL} strokeOpacity={0.35} strokeWidth={1.2} />
+          <text x={250} y={153} textAnchor="middle" dominantBaseline="middle" fontSize={15} fontFamily={MONO} fill={METAL} opacity={0.9}>
             ≡
           </text>
           <Label x={250} y={178} size={6.8} fill={MUTE} spacing="0.14em">
@@ -364,22 +365,22 @@ export function HeroEquivalent({
           {norton ? (
             <>
               <CurrentSource cx={336} cy={153} />
-              <Resistor cx={448} cy={153} vertical color={CYAN} />
-              <Label x={366} y={161} anchor="start" size={8.4} fill={BLUE}>
+              <Resistor cx={448} cy={153} vertical color={METAL} />
+              <Label x={366} y={161} anchor="start" size={8.4} fill={GOLD}>
                 {`I_N = ${inorton}`}
               </Label>
-              <Label x={436} y={118} anchor="end" size={8.4} fill={CYAN}>
+              <Label x={436} y={118} anchor="end" size={8.4} fill={METAL}>
                 {`R_N = ${rth}`}
               </Label>
             </>
           ) : (
             <>
               <Battery cx={336} cy={153} />
-              <Resistor cx={392} cy={84} color={CYAN} />
-              <Label x={350} y={161} anchor="start" size={8.4} fill={AMBER}>
+              <Resistor cx={392} cy={84} color={METAL} />
+              <Label x={350} y={161} anchor="start" size={8.4} fill={EMBER}>
                 {`U_th = ${vth}`}
               </Label>
-              <Label x={392} y={68} size={8.4} fill={CYAN}>
+              <Label x={392} y={68} size={8.4} fill={METAL}>
                 {`R_th = ${rth}`}
               </Label>
             </>
@@ -397,7 +398,7 @@ export function HeroEquivalent({
               y1={88}
               x2={489}
               y2={218}
-              stroke={CYAN}
+              stroke={METAL}
               strokeWidth={1}
               strokeDasharray="3 4"
               opacity={0.6}
@@ -411,7 +412,7 @@ export function HeroEquivalent({
               dominantBaseline="middle"
               fontSize={7.8}
               fontFamily={MONO}
-              fill={CYAN}
+              fill={METAL}
               opacity={0.75}
               transform="rotate(-90 500 153)"
             >
@@ -451,17 +452,17 @@ export function HeroEquivalent({
       {/* ------------------------------------------------------------ le pied */}
       <div className="flex flex-wrap items-center gap-1.5 px-3.5 py-2.5">
         <span className="chip gap-1 text-[10px] text-fg-soft">
-          <CircuitBoard size={10} className="text-spark-cyan" /> E = {values.e}
+          <CircuitBoard size={10} className="text-[#ffb877]" /> E = {values.e}
         </span>
         <span className="chip text-[10px] text-fg-soft">
           R₁ = R₂ = {values.r1}
         </span>
-        <span className="chip gap-1 border-spark-green/25 bg-spark-green/[0.07] text-[10px] text-spark-green">
+        <span className="chip gap-1 border-[#ffb877]/25 bg-[#ffb877]/[0.07] text-[10px] text-[#ffd9b0]">
           <BadgeCheck size={10} /> court-circuit · {check}
         </span>
         <Link
           href={href}
-          className="ml-auto flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-spark-cyan transition hover:bg-spark-cyan/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark-cyan/50"
+          className="ml-auto flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-[#ffb877] transition hover:bg-[#ff7a2b]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8a3c]/50"
         >
           ouvrir <ArrowUpRight size={11} />
         </Link>
