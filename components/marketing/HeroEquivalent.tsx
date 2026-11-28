@@ -238,7 +238,7 @@ export function HeroEquivalent({
               aria-selected={model === tab.id}
               onClick={() => setModel(tab.id)}
               className={cn(
-                'rounded-[6px] px-2.5 py-1 font-mono text-[10.5px] transition',
+                'rounded-[6px] px-2.5 py-1 font-mono text-[10.5px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark-cyan/50',
                 model === tab.id
                   ? 'bg-spark-cyan/15 text-spark-cyan shadow-[inset_0_0_0_1px_rgba(56,225,230,.28)]'
                   : 'text-fg-mute hover:bg-ink-800/70 hover:text-fg-soft',
@@ -461,7 +461,7 @@ export function HeroEquivalent({
         </span>
         <Link
           href={href}
-          className="ml-auto flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-spark-cyan transition hover:bg-spark-cyan/10"
+          className="ml-auto flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-spark-cyan transition hover:bg-spark-cyan/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spark-cyan/50"
         >
           ouvrir <ArrowUpRight size={11} />
         </Link>
