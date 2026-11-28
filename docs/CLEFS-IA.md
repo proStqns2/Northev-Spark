@@ -33,6 +33,21 @@ AI_ASSISTANT_ENABLED=on
 Sur Vercel : *Project → Settings → Environment Variables*, mêmes noms, portée
 Production + Preview.
 
+### …ou aucune : la clé du compte suffit
+
+Un utilisateur peut enregistrer **sa propre clé** sans toucher au serveur :
+
+1. studio → onglet **Assistant** (ou `/compte?onglet=cles`) ;
+2. coller la clé Gemini ;
+3. elle est chiffrée (AES-256-GCM, secret `SECRET_KEY`) et déposée dans le
+   compte ; seules les requêtes serveur→Google l'utilisent ;
+4. l'assistant s'active pour ce compte (`prefs.ai`), révocable d'un clic.
+
+Depuis cette version, `GET /api/ai/status` compte les clés du compte autant que
+celles de l'environnement (`keySource: « compte » | « serveur » | « aucune »`).
+`AI_ASSISTANT_ENABLED=off` reste le seul moyen de couper l'assistant pour tout
+le monde.
+
 ## Vérifier qu'une clé fonctionne
 
 ```bash

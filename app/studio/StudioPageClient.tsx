@@ -22,8 +22,6 @@ interface Props {
     regime: 'dc' | 'ac';
     components: number;
   }>;
-  /** l’assistant IA est une zone séparée : le studio fonctionne sans lui */
-  aiEnabled?: boolean;
 }
 
 /**
@@ -43,7 +41,6 @@ export function StudioPageClient({
   restoreDraft = true,
   initialProjectId,
   templates,
-  aiEnabled = false,
 }: Props) {
   let initialDoc: CircuitDoc | null = null;
   if (templateDocJson) {
@@ -74,7 +71,6 @@ export function StudioPageClient({
       restoreDraft={restoreDraft}
       templates={templates}
       projectId={initialProjectId}
-      aiEnabled={aiEnabled}
     />
   );
 }

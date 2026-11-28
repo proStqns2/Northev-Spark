@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   AlertTriangle,
   BookOpen,
@@ -69,6 +68,9 @@ import { BuildPanel } from './BuildPanel';
 import { CodePanel } from './CodePanel';
 import { StepBuilder } from './StepBuilder';
 import { StudioErrorBoundary } from './StudioErrorBoundary';
+import { GeminiHelp } from '@/components/studio/GeminiHelp';
+import { PanelTabs } from '@/components/studio/PanelTabs';
+import { useAssistantStatus } from '@/hooks/useAssistantStatus';
 
 /**
  * Coquille de l'atelier.
@@ -88,7 +90,6 @@ export interface EditorShellProps {
   restoreDraft?: boolean;
   templates: Array<{ slug: string; title: string; subtitle?: string; components: number }>;
   projectId?: string;
-  aiEnabled?: boolean;
 }
 
 interface Notice {
@@ -108,14 +109,15 @@ export function EditorShell({
   restoreDraft = true,
   templates,
   projectId,
-  aiEnabled = false,
 }: EditorShellProps) {
   const [editor, setEditor] = useState<EditorState>(() => createEditor(initialDoc));
   const [notices, setNotices] = useState<Notice[]>([]);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | undefined>(circuitId);
   const [savedAt, setSavedAt] = useState<string | null>(null);
-  const [tab, setTab] = useState<'resultats' | 'controles' | 'aide'>('resultats');
+  const [tab, setTab] = useState<'resultats' | 'controles' | 'aide' | 'assistant'>('resultats');
+  /** état de l'assistant : clé du compte, consentement, modèle */
+  const { status: aiStatus, refresh: refreshAssistant } = useAssistantStatus();
   const [showHelp, setShowHelp] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -430,11 +432,35 @@ export function EditorShell({
           <IconAction label="Copier le lien" onClick={() => void copyLink()}>
             <Link2 size={15} />
           </IconAction>
-          {aiEnabled ? (
-            <Link href="/assistant" className="hidden rounded-md px-1.5 py-1 text-[11px] text-spark-violet sm:flex sm:items-center sm:gap-1">
-              <Sparkles size={12} /> Assistant
-            </Link>
-          ) : null}
+          {/* l'assistant est un onglet du panneau du bas : le bouton y mène
+              directement, quel que soit l'état de la clé (l'onglet explique
+              quoi faire s'il en manque une) */}
+          <button
+            type="button"
+            onClick={() => {
+              setTab('assistant');
+              setPanelOpen(true);
+            }}
+            className={cn(
+              'hidden items-center gap-1 rounded-md px-1.5 py-1 text-[11px] sm:flex',
+              aiStatus?.ready ? 'text-spark-violet' : 'text-fg-soft hover:text-fg',
+            )}
+            title={
+              aiStatus?.ready
+                ? 'Assistant prêt : schéma équivalent proposé puis vérifié'
+                : 'Assistant : ajoutez une clé ou activez-le'
+            }
+            aria-pressed={tab === 'assistant'}
+          >
+            <Sparkles size={12} /> Assistant
+            <span
+              className={cn(
+                'h-1 w-1 rounded-full',
+                aiStatus?.ready ? 'bg-spark-green' : aiStatus?.configured ? 'bg-spark-violet' : 'bg-spark-amber/70',
+              )}
+              aria-hidden
+            />
+          </button>
           <IconAction label="Raccourcis clavier" onClick={() => setShowShortcuts((value) => !value)}>
             <Keyboard size={15} />
           </IconAction>
@@ -483,26 +509,31 @@ export function EditorShell({
 
           {panelOpen ? (
             <section className={cn('panel shrink-0 p-0', mobileTab !== 'resultats' && 'hidden lg:block')}>
-              <div className="flex items-center gap-1 border-b border-line/50 px-2 py-1">
-                {(
-                  [
-                    ['resultats', 'Résultats'],
-                    ['controles', `Contrôles${errorCount ? ` (${errorCount})` : warningCount ? ` (${warningCount})` : ''}`],
-                    ['aide', 'Guide'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setTab(id)}
-                    className={cn(
-                      'rounded-md px-2 py-1 text-[10.5px] transition',
-                      tab === id ? 'bg-ink-800 text-fg' : 'text-fg-mute hover:text-fg-soft',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="flex items-center gap-1 border-b border-line/50 p-1.5">
+                <PanelTabs
+                  label="Résultats, contrôles et assistant"
+                  value={tab}
+                  onChange={setTab}
+                  tabs={[
+                    { id: 'resultats', label: 'Résultats' },
+                    {
+                      id: 'controles',
+                      label: `Contrôles${errorCount ? ` (${errorCount})` : warningCount ? ` (${warningCount})` : ''}`,
+                    },
+                    { id: 'aide', label: 'Guide' },
+                    {
+                      id: 'assistant',
+                      label: 'Assistant IA',
+                      icon: Sparkles,
+                      badge: aiStatus?.ready ? 'ok' : 'off',
+                      title: aiStatus?.ready
+                        ? 'Assistant prêt'
+                        : aiStatus?.configured
+                          ? 'Clé trouvée : un clic pour activer'
+                          : 'Ajoutez votre clé pour activer l’assistant',
+                    },
+                  ]}
+                />
                 <span className="ml-2 hidden font-mono text-[9.5px] text-fg-mute sm:inline">{docSummary(editor.doc)}</span>
                 <button
                   type="button"
@@ -513,7 +544,22 @@ export function EditorShell({
                   <ChevronDown size={13} />
                 </button>
               </div>
-              <div className="max-h-[240px] overflow-y-auto p-2.5">
+              <div className={cn('overflow-y-auto p-2.5', tab === 'assistant' ? 'max-h-[420px]' : 'max-h-[240px]')}>
+                {tab === 'assistant' ? (
+                  <GeminiHelp
+                    variant="panel"
+                    columns={2}
+                    doc={editor.doc}
+                    status={aiStatus}
+                    onRefresh={refreshAssistant}
+                    onApply={(next, label) => {
+                      apply((state) => replaceDoc(state, next, label));
+                      notify(label, 'ok');
+                      setTab('resultats');
+                    }}
+                    onClose={() => setTab('resultats')}
+                  />
+                ) : null}
                 {tab === 'resultats' ? <ResultsStrip equivalent={equivalent} solution={solution} /> : null}
                 {tab === 'controles' ? (
                   <ul className="space-y-1">

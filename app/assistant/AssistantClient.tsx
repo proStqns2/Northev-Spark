@@ -20,22 +20,25 @@ interface AiStatus {
   consented: boolean;
   ready: boolean;
   providers: { openai: boolean; gemini: boolean; openrouter: boolean };
+  keySource?: 'compte' | 'serveur' | 'aucune';
+  switchedOff?: boolean;
   model?: string;
   reason?: string;
 }
 
-const AGENTS = [
-  { id: 'prof', label: 'Professeur', hint: 'explique pas à pas' },
-  { id: 'architecte', label: 'Architecte', hint: 'propose un montage' },
-  { id: 'verificateur', label: 'Vérificateur', hint: 'relit le calcul' },
-  { id: 'coach', label: 'Coach', hint: 'oriente les révisions' },
-];
+/** agents proposés par la page (identifiants réels du moteur, pas des libellés inventés) */
+export interface AssistantAgent {
+  id: string;
+  name: string;
+  role: string;
+  task: string;
+}
 
-export function AssistantClient() {
+export function AssistantClient({ agents }: { agents: AssistantAgent[] }) {
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
-  const [agent, setAgent] = useState('prof');
+  const [agent, setAgent] = useState(agents[0]?.id ?? 'theo');
   const [question, setQuestion] = useState('');
   const [reply, setReply] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +92,11 @@ export function AssistantClient() {
       const response = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agent, task: question.trim(), question: question.trim() }),
+        body: JSON.stringify({
+          agent,
+          task: agents.find((item) => item.id === agent)?.task ?? 'pedagogie',
+          question: question.trim(),
+        }),
       });
       const data = (await response.json()) as { reply?: string; error?: string; code?: string };
       if (!response.ok) {
@@ -125,8 +132,10 @@ export function AssistantClient() {
             ok={Boolean(status?.enabled)}
             detail={
               status?.enabled
-                ? 'Autorisé par la configuration.'
-                : 'Désactivé : aucune route IA ne répondra, même avec une clé.'
+                ? status.configured
+                  ? 'Ouvert, et une clé est disponible (serveur ou compte).'
+                  : 'Ouvert, mais sans clé : ajoutez la vôtre pour l’utiliser.'
+                : 'Coupé par l’administrateur (AI_ASSISTANT_ENABLED=off) : aucune route IA ne répondra.'
             }
           />
           <Condition
@@ -134,10 +143,12 @@ export function AssistantClient() {
             ok={Boolean(status?.configured)}
             detail={
               status?.configured
-                ? `Fournisseurs : ${Object.entries(status.providers)
+                ? `${Object.entries(status.providers)
                     .filter(([, value]) => value)
                     .map(([key]) => key)
-                    .join(', ')}${status.model ? ` · ${status.model}` : ''}`
+                    .join(', ')}${status.model ? ` · ${status.model}` : ''}${
+                    status.keySource === 'compte' ? ' · clé de votre compte' : ' · clé du serveur'
+                  }`
                 : 'Aucune clé serveur ou personnelle : l’assistant reste en veille.'
             }
           />
@@ -158,6 +169,11 @@ export function AssistantClient() {
             {toggling ? <Loader2 size={12} className="animate-spin" /> : <Power size={12} />}
             {status?.consented ? 'Désactiver l’assistant' : 'Activer l’assistant'}
           </button>
+          {status?.configured ? null : (
+            <Link href="/compte?onglet=cles" className="btn btn-sm border-spark-cyan/40 text-spark-cyan">
+              <ShieldCheck size={12} /> Ajouter ma clé
+            </Link>
+          )}
           <Link href="/studio" className="btn btn-sm border-line/60">
             Continuer sans IA
           </Link>
@@ -189,18 +205,18 @@ export function AssistantClient() {
         </p>
 
         <div className="mt-2 flex flex-wrap gap-1">
-          {AGENTS.map((item) => (
+          {agents.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setAgent(item.id)}
-              title={item.hint}
+              title={item.role}
               className={cn(
                 'chip',
                 agent === item.id && 'border-spark-violet/60 bg-spark-violet/10 text-spark-violet',
               )}
             >
-              {item.label}
+              {item.name}
             </button>
           ))}
         </div>

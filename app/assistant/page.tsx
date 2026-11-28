@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Bot, CircuitBoard, ShieldCheck } from 'lucide-react';
+import { AGENTS } from '@/lib/ai/agents';
 import { AssistantClient } from './AssistantClient';
 
 export const metadata: Metadata = {
@@ -37,7 +38,14 @@ export default function AssistantPage() {
       </header>
 
       <div className="mt-5">
-        <AssistantClient />
+        <AssistantClient
+          agents={AGENTS.filter((agent) => agent.conversational).map((agent) => ({
+            id: agent.id,
+            name: agent.name,
+            role: agent.role,
+            task: agent.task,
+          }))}
+        />
       </div>
     </div>
   );

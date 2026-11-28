@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { readSessionToken } from '@/lib/auth/session';
-import { getCircuit, resolveSession } from '@/lib/db/repo';
-import { providerStatus } from '@/lib/ai/providers';
+import { findUserById, getCircuit, resolveSession } from '@/lib/db/repo';
+import { personalFlagsOf, providersFor } from '@/lib/ai/gate';
 import type { AgentDefinition } from '@/lib/ai/agents';
 import { PremiumClient } from './PremiumClient';
 import { CircuitDoc } from '@/lib/engine/types';
@@ -29,7 +29,10 @@ export default async function PremiumPage({
     if (circuit) circuitDoc = sanitizeDoc(circuit.doc as CircuitDoc);
   }
 
-  const providers = providerStatus();
+  /* le hub doit voir la clé du compte, sinon il annonce « non configuré »
+     alors que l'assistant fonctionne déjà */
+  const account = user ? await findUserById(user.id) : null;
+  const providers = providersFor(personalFlagsOf(account));
 
   return (
     <PremiumClient

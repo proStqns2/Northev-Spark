@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
+  Code2,
   Download,
   FolderOpen,
   Grid3X3,
@@ -20,6 +21,7 @@ import {
   Share2,
   Flag,
   PlugZap,
+  SlidersHorizontal,
   Sparkles,
   Split,
   Undo2,
@@ -36,6 +38,8 @@ import { ValuePalette } from './ValuePalette';
 import { ValueBar } from './ValueBar';
 import { SetupGuide } from './SetupGuide';
 import { GeminiHelp } from './GeminiHelp';
+import { PanelTabs } from './PanelTabs';
+import { useAssistantStatus } from '@/hooks/useAssistantStatus';
 import { Inspector } from './Inspector';
 import { ResultsPanel } from './ResultsPanel';
 import { CodePanel } from './editor/CodePanel';
@@ -105,8 +109,8 @@ export function StudioShell({
 }: Props) {
   const studio = useStudio(initialDoc);
   const [boxMode, setBoxMode] = useState<'values' | 'build' | 'compact'>('values');
-  /** panneau de droite : réglages du dipôle sélectionné ou code du montage */
-  const [asideMode, setAsideMode] = useState<'reglages' | 'code'>('reglages');
+  /** panneau de droite : réglages du dipôle, code du montage ou assistant IA */
+  const [asideMode, setAsideMode] = useState<'reglages' | 'code' | 'assistant'>('reglages');
   const [projectId, setProjectId] = useState<string | undefined>(initialProjectId);
   const { doc, setDoc, selected, selectedId, setSelectedId } = studio;
   const { equivalent, solution } = useCircuitEngine(doc);
@@ -134,8 +138,10 @@ export function StudioShell({
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [mobilePanel, setMobilePanel] = useState<'none' | 'palette' | 'results'>('none');
   const [menuOpen, setMenuOpen] = useState(false);
+  /** assistant : onglet de l'inspecteur sur grand écran, feuille modale ailleurs */
+  const { status: aiStatus, refresh: refreshAssistant } = useAssistantStatus();
   const [geminiOpen, setGeminiOpen] = useState(false);
-  const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [wide, setWide] = useState(false);
   /** valeurs saisies par l'utilisateur, par type de dipôle */
   const [draftValues, setDraftValues] = useState<Record<string, number>>({});
   const [guideHidden, setGuideHidden] = useState(false);
@@ -153,24 +159,45 @@ export function StudioShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [doc],
   );
-  const [geminiModel, setGeminiModel] = useState('gemini-2.5-flash');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const geminiConfigured = Boolean(aiStatus?.ready);
+  const geminiModel = aiStatus?.model ?? 'gemini-2.5-flash';
 
-  /* ------------------------------------------- assistant Gemini (statut) */
+  /* l'inspecteur n'existe qu'à partir de xl : en dessous, l'assistant est une feuille */
   useEffect(() => {
-    let alive = true;
-    fetch('/api/ai/schema', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((payload: { configured?: boolean; model?: string }) => {
-        if (!alive) return;
-        setGeminiConfigured(Boolean(payload.configured));
-        if (payload.model) setGeminiModel(payload.model);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
+    const query = window.matchMedia('(min-width: 1280px)');
+    const sync = () => setWide(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
   }, []);
+
+  /* une feuille déjà ouverte qui repasse en grand écran devient un onglet */
+  useEffect(() => {
+    if (!wide || !geminiOpen) return;
+    setAsideMode('assistant');
+    setInspectorOpen(true);
+    setGeminiOpen(false);
+  }, [wide, geminiOpen]);
+
+  const openAssistant = useCallback(() => {
+    if (wide) {
+      setAsideMode('assistant');
+      setInspectorOpen(true);
+    } else {
+      setGeminiOpen(true);
+    }
+  }, [wide]);
+
+  const applyAssistantDoc = useCallback(
+    (next: CircuitDoc, label: string) => {
+      setDoc(next);
+      studio.markSaved();
+      success(label, 'Le montage a été remplacé dans le studio.');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [setDoc],
+  );
 
   /* --------------------------------------------------- import d'un montage */
   const uploadCircuit = useCallback(
@@ -495,7 +522,8 @@ export function StudioShell({
           <span className="mx-1 h-5 w-px bg-line/60" />
           <button
             type="button"
-            onClick={() => setGeminiOpen(true)}
+            onClick={openAssistant}
+            aria-pressed={wide ? asideMode === 'assistant' : geminiOpen}
             className={cn(
               'btn btn-sm gap-1.5',
               geminiConfigured
@@ -504,18 +532,22 @@ export function StudioShell({
             )}
             title={
               geminiConfigured
-                ? `IA active (${geminiModel}) : schéma équivalent proposé puis vérifié par le solveur`
-                : 'IA non configurée — l’équivalent reste calculé par le solveur local'
+                ? `Assistant prêt (${geminiModel}) : schéma équivalent proposé puis vérifié par le solveur`
+                : aiStatus?.configured
+                  ? 'Clé trouvée — un clic pour activer l’assistant sur ce compte'
+                  : 'Ajoutez votre clé Gemini dans le panneau Assistant'
             }
           >
             <Sparkles size={13} />
-            <span className="hidden xl:inline">{geminiConfigured ? 'Assistant IA' : 'Assistant'}</span>
+            <span className="hidden xl:inline">Assistant IA</span>
             <span
               className={cn(
                 'h-1.5 w-1.5 rounded-full',
-                geminiConfigured
+                aiStatus?.ready
                   ? 'bg-spark-green shadow-[0_0_6px] shadow-spark-green'
-                  : 'bg-spark-amber/70',
+                  : aiStatus?.configured
+                    ? 'bg-spark-violet'
+                    : 'bg-spark-amber/70',
               )}
             />
           </button>
@@ -677,27 +709,17 @@ export function StudioShell({
       <div className="flex min-h-0 flex-1">
         {/* palette */}
         <aside className="hidden w-[188px] shrink-0 border-r border-line/60 bg-ink-900/40 md:flex md:flex-col lg:w-[210px]">
-          <div className="flex shrink-0 gap-1 border-b border-line/50 p-1.5">
-            {(
-              [
-                { id: 'values', label: 'Valeurs' },
-                { id: 'build', label: 'Build Box' },
-                { id: 'compact', label: 'Compacte' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setBoxMode(tab.id)}
-                className={cn(
-                  'flex-1 rounded-md px-1 py-1 text-[10px] font-medium transition',
-                  boxMode === tab.id ? 'bg-spark-cyan/12 text-spark-cyan' : 'text-fg-mute hover:text-fg-soft',
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <PanelTabs
+            compact
+            label="Palette de dipôles"
+            value={boxMode}
+            onChange={setBoxMode}
+            tabs={[
+              { id: 'values', label: 'Valeurs' },
+              { id: 'build', label: 'Dipôles' },
+              { id: 'compact', label: 'Liste' },
+            ]}
+          />
           <div className="min-h-0 flex-1">
             {boxMode === 'values' ? (
               <ValuePalette
@@ -905,59 +927,68 @@ export function StudioShell({
         <aside
           className={cn(
             'hidden shrink-0 border-l border-line/60 bg-ink-900/40 transition-all duration-300 xl:block',
-            inspectorOpen ? 'w-[268px]' : 'w-10',
+            inspectorOpen ? (asideMode === 'assistant' ? 'w-[344px]' : 'w-[268px]') : 'w-10',
           )}
         >
           {inspectorOpen ? (
             <div className="relative flex h-full flex-col">
-              <div className="flex shrink-0 gap-1 border-b border-line/50 p-1.5">
-                {(
-                  [
-                    ['reglages', 'Réglages'],
-                    ['code', 'Code'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setAsideMode(id)}
-                    className={cn(
-                      'flex-1 rounded-md px-1 py-1 text-[10px] font-medium transition',
-                      asideMode === id ? 'bg-spark-cyan/12 text-spark-cyan' : 'text-fg-mute hover:text-fg-soft',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-2">
-                {asideMode === 'code' ? (
-                  <CodePanel
+              <PanelTabs
+                compact
+                label="Panneau du montage"
+                value={asideMode}
+                onChange={setAsideMode}
+                tabs={[
+                  { id: 'reglages', label: 'Réglages', icon: SlidersHorizontal },
+                  { id: 'code', label: 'Code', icon: Code2 },
+                  {
+                    id: 'assistant',
+                    label: 'Assistant',
+                    icon: Sparkles,
+                    badge: aiStatus?.ready ? 'ok' : 'off',
+                  },
+                ]}
+              />
+              {asideMode === 'assistant' ? (
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <GeminiHelp
+                    variant="panel"
                     doc={doc}
-                    summary={
-                      equivalent.ok
-                        ? {
-                            vth: abs(equivalent.vth),
-                            rth: abs(equivalent.rth),
-                            inorton: abs(equivalent.inorton),
-                          }
-                        : undefined
-                    }
+                    status={aiStatus}
+                    onRefresh={refreshAssistant}
+                    onApply={applyAssistantDoc}
+                    onClose={() => setAsideMode('reglages')}
                   />
-                ) : (
-                  <Inspector
-                    doc={doc}
-                    selected={selected}
-                    reading={selected && solution.ok ? solution.readings[selected.id] : undefined}
-                    onChange={studio.patchSelected}
-                    onDelete={studio.removeSelected}
-                    onDuplicate={studio.duplicateSelected}
-                    onRotate={studio.rotateSelected}
-                    onFlip={studio.flipSelected}
-                    digits={4}
-                  />
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                  {asideMode === 'code' ? (
+                    <CodePanel
+                      doc={doc}
+                      summary={
+                        equivalent.ok
+                          ? {
+                              vth: abs(equivalent.vth),
+                              rth: abs(equivalent.rth),
+                              inorton: abs(equivalent.inorton),
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <Inspector
+                      doc={doc}
+                      selected={selected}
+                      reading={selected && solution.ok ? solution.readings[selected.id] : undefined}
+                      onChange={studio.patchSelected}
+                      onDelete={studio.removeSelected}
+                      onDuplicate={studio.duplicateSelected}
+                      onRotate={studio.rotateSelected}
+                      onFlip={studio.flipSelected}
+                      digits={4}
+                    />
+                  )}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setInspectorOpen(false)}
@@ -1002,17 +1033,14 @@ export function StudioShell({
         </Link>
       </div>
 
-      {geminiOpen ? (
+      {geminiOpen && !wide ? (
         <GeminiHelp
+          variant="modal"
           doc={doc}
-          configured={geminiConfigured}
-          model={geminiModel}
+          status={aiStatus}
+          onRefresh={refreshAssistant}
           onClose={() => setGeminiOpen(false)}
-          onApply={(next, label) => {
-            setDoc(next);
-            studio.markSaved();
-            success(label, 'Le montage a été remplacé dans le studio.');
-          }}
+          onApply={applyAssistantDoc}
         />
       ) : null}
 

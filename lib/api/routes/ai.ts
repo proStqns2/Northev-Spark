@@ -1,16 +1,16 @@
 import type { ApiRoute } from '../http';
 
 import { z } from 'zod';
-import { userKeyInfo, userSealedKey } from '@/lib/db/repo';
+import { findUserById, userKeyInfo, userSealedKey } from '@/lib/db/repo';
 import { aiSchema, circuitDocSchema } from '@/lib/validation';
 import type { CircuitDoc } from '@/lib/engine/types';
 import { runAgent, type PersonalKeys } from '@/lib/ai/providers';
 import { openSecret } from '@/lib/auth/vault';
 import { AGENTS } from '@/lib/ai/agents';
-import { generateEquivalentSchema, geminiStatus } from '@/lib/ai/gemini';
+import { generateEquivalentSchema } from '@/lib/ai/gemini';
 import { rebalanceDoc } from '@/lib/engine/rebalance';
 import { bodyOf, currentUser, fail } from '../helpers';
-import { aiStatusForId, gateAi, gateMessage } from '@/lib/ai/gate';
+import { aiStatusForId, gateAi, gateMessage, personalFlagsOf, providersFor } from '@/lib/ai/gate';
 import { BUILD_EXAMPLES, buildFromPrompt, templateCatalogue } from '@/lib/ai/build';
 import { updateUser } from '@/lib/db/repo';
 
@@ -71,14 +71,12 @@ export const aiRoutes: ApiRoute[] = [
     },
   ],
 
-['GET', '/api/ai', async (_request, reply) => {
+['GET', '/api/ai', async (request, reply) => {
+    const user = await currentUser(request);
+    const account = user ? await findUserById(user.id) : null;
     return reply.send({
       agents: AGENTS,
-      providers: {
-        openai: Boolean(process.env.OPENAI_API_KEY),
-        gemini: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
-        openrouter: Boolean(process.env.OPENROUTER_API_KEY),
-      },
+      providers: providersFor(personalFlagsOf(account)),
     });
   }],
 
@@ -123,17 +121,22 @@ export const aiRoutes: ApiRoute[] = [
   }],
 
   ['GET', '/api/ai/schema', async (request, reply) => {
-    const status = geminiStatus();
     const user = await currentUser(request);
+    /* une seule source de vérité : la porte, qui tient compte des clés du
+       compte autant que de celles du serveur */
+    const assistant = await aiStatusForId(user?.id ?? null);
     const personal = user ? (await userKeyInfo(user.id)).gemini : null;
     reply.header('Cache-Control', 'no-store');
     return reply.send({
-      configured: status.configured || Boolean(personal),
-      source: personal ? 'compte' : status.configured ? 'serveur' : 'aucune',
-      model: status.configured ? status.model : 'gemini-2.5-flash',
+      configured: assistant.configured,
+      ready: assistant.ready,
+      consented: assistant.consented,
+      source: assistant.keySource,
+      model: assistant.model ?? 'gemini-2.5-flash',
       personalKey: personal?.fingerprint ?? null,
-      reason: status.configured || personal ? undefined : status.reason,
+      reason: assistant.reason,
       provider: 'gemini',
+      assistant,
     });
   }],
 
@@ -154,15 +157,12 @@ export const aiRoutes: ApiRoute[] = [
     // priorité : clé personnelle de l'utilisateur (chiffrée), puis clé serveur
     const sealed = await userSealedKey(user.id, 'gemini');
     const personalKey = openSecret(sealed);
-    const status = geminiStatus();
-    if (!status.configured && !personalKey) {
-      return fail(
-        reply,
-        503,
-        status.reason +
-          ' Vous pouvez aussi enregistrer votre propre clé depuis votre compte (elle sera chiffrée).',
-        { configured: false },
-      );
+    const status = await aiStatusForId(user.id);
+    if (!status.configured) {
+      return fail(reply, 503, status.reason ?? 'Aucune clé Gemini disponible.', {
+        configured: false,
+        assistant: status,
+      });
     }
 
     const result = await generateEquivalentSchema(
