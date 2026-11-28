@@ -89,7 +89,6 @@ function MethodChip({ method }: { method: string }) {
 
 export function ExpressClient() {
   const [model, setModel] = useState<ValueModel | null>(null);
-  const [health, setHealth] = useState<{ ok: boolean; version?: string; uptimeSec?: number } | null>(null);
   /** état du service, vu du serveur (valable aussi derrière un aperçu déployé) */
   const [service, setService] = useState<{
     mode: 'express' | 'inline';
@@ -105,23 +104,6 @@ export function ExpressClient() {
   const [copied, setCopied] = useState<string | null>(null);
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  /* état du service : relayé par Next (fonctionne même si Express est ailleurs) */
-  useEffect(() => {
-    let alive = true;
-    const tick = () => {
-      fetch('/api/values/defaults', { cache: 'no-store' })
-        .then((r) => r.json())
-        .then(() => alive && setHealth({ ok: true }))
-        .catch(() => alive && setHealth({ ok: false }));
-    };
-    tick();
-    const interval = setInterval(tick, 15000);
-    return () => {
-      alive = false;
-      clearInterval(interval);
-    };
-  }, []);
 
   /* état réel du service Express : sondé par le serveur, jamais depuis le navigateur */
   const readService = useCallback(async (fresh = false) => {
@@ -175,6 +157,9 @@ export function ExpressClient() {
     });
   }, []);
 
+  /** le site passe-t-il vraiment par le service ? (et non « la page répond ») */
+  const servedByExpress = service?.mode === 'express' && service.reachable;
+
   const metrics = model?.metrics;
   const equivalent = model?.equivalent;
 
@@ -200,13 +185,20 @@ export function ExpressClient() {
           <span
             className={cn(
               'chip',
-              health?.ok
+              servedByExpress
                 ? 'border-spark-green/40 bg-spark-green/10 text-spark-green'
                 : 'border-spark-amber/40 bg-spark-amber/10 text-spark-amber',
             )}
+            title={service?.label ?? undefined}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
-            {health === null ? 'vérification…' : health.ok ? 'service joignable' : 'repli moteur Next'}
+            {service === null
+              ? 'vérification…'
+              : servedByExpress
+                ? `service Express · ${service.latencyMs ?? '?'} ms`
+                : service.configured
+                  ? 'Express muet · repli intégré'
+                  : 'moteur intégré Next'}
           </span>
           <Link href="/studio" className="btn btn-sm border-line/60">
             <CircuitBoard size={13} /> Ouvrir le studio
