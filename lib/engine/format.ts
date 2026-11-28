@@ -24,7 +24,11 @@ function trimNumber(s: string, comma: boolean): string {
   return comma ? cleaned.replace('.', ',') : cleaned;
 }
 
-/** Notation ingénieur : 1200 Ω -> 1,20 kΩ */
+/**
+ * Notation ingénieur : 1200 Ω -> 1,20 kΩ. Jamais de notation scientifique
+ * (« 1,00e+3 ») : les valeurs juste sous une frontière de préfixe sont
+ * arrondies vers le préfixe supérieur.
+ */
 export function formatSI(
   value: number,
   unit = '',
@@ -58,6 +62,20 @@ export function formatSI(
   else if (magnitude >= 1) text = scaled.toPrecision(Math.min(digits, 3));
   else text = scaled.toPrecision(Math.min(digits, 3));
   text = trimNumber(text, comma);
+  /* Cas limite des valeurs juste sous une frontière de préfixe : 999,9999 Ω
+     arrondi à trois chiffres significatifs donnait « 1,00e+3 ». On monte d'un
+     préfixe et on reformate, pour ne jamais afficher de notation scientifique
+     dans une interface d'électrotechnique. */
+  if (text.includes('e') || text.includes('E')) {
+    const idx = PREFIXES.findIndex((p) => p.exp === chosen.exp);
+    if (idx > 0) {
+      chosen = PREFIXES[idx - 1];
+      scaled = value / Math.pow(10, chosen.exp);
+      text = trimNumber(scaled.toPrecision(Math.min(digits, 3)), comma);
+    } else {
+      text = scaled.toFixed(0);
+    }
+  }
   const sep = space && unit ? ' ' : '';
   return `${text}${sep}${chosen.symbol}${unit}`;
 }
