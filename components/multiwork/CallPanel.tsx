@@ -28,20 +28,52 @@ import type { CallApi, CallPeer } from '@/hooks/useMediaCall';
  * reste accessible même quand la colonne latérale est masquée.
  */
 
-function attachStream(element: HTMLVideoElement | null, stream: MediaStream | null) {
-  if (!element) return;
+/**
+ * Branche un flux sur une balise vidéo, avec reprise de lecture.
+ *
+ * Les navigateurs bloquent parfois la lecture automatique (surtout avec le son) :
+ * au lieu de laisser une vignette figée, on réessaie au premier clic et au
+ * retour d'onglet. La fonction renvoie son nettoyage.
+ */
+function attachStream(element: HTMLVideoElement | null, stream: MediaStream | null): () => void {
+  if (!element) return () => undefined;
   if (element.srcObject !== stream) element.srcObject = stream;
-  if (stream) {
-    const play = element.play();
-    if (play && typeof play.catch === 'function') play.catch(() => undefined);
+  if (!stream) return () => undefined;
+
+  const play = () => {
+    const attempt = element.play();
+    if (attempt && typeof attempt.catch === 'function') {
+      attempt.catch(() => {
+        if (typeof document !== 'undefined') document.addEventListener('pointerdown', retry);
+      });
+    }
+  };
+  const retry = () => {
+    void element.play().catch(() => undefined);
+    if (typeof document !== 'undefined') document.removeEventListener('pointerdown', retry);
+  };
+  const resume = () => {
+    if (document.visibilityState === 'visible' && element.paused) play();
+  };
+
+  play();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', resume);
+    element.addEventListener('loadedmetadata', play);
   }
+
+  return () => {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', retry);
+      document.removeEventListener('visibilitychange', resume);
+    }
+    element.removeEventListener('loadedmetadata', play);
+  };
 }
 
 export function LocalTile({ call, compact }: { call: CallApi; compact: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    attachStream(ref.current, call.localStream);
-  }, [call.localStream]);
+  useEffect(() => attachStream(ref.current, call.localStream), [call.localStream]);
   const camOff = !call.camOn || !call.localStream;
 
   return (
@@ -87,9 +119,7 @@ export function LocalTile({ call, compact }: { call: CallApi; compact: boolean }
 
 export function RemoteTile({ peer, compact }: { peer: CallPeer; compact: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    attachStream(ref.current, peer.stream);
-  }, [peer.stream]);
+  useEffect(() => attachStream(ref.current, peer.stream), [peer.stream]);
   const camOff = !peer.cam || !peer.stream;
 
   return (
