@@ -17,12 +17,32 @@ import {
 } from 'lucide-react';
 import { TEMPLATES, FAMILY_LABEL } from '@/lib/data/templates';
 import { TileGlyph } from '@/components/marketing/TileGlyph';
-import { CircuitThumbnail } from '@/components/studio/CircuitCanvas';
+import { HeroEquivalent } from '@/components/marketing/HeroEquivalent';
 import { cachedEquivalent } from '@/lib/cache';
 import { formatSI, formatPhasor } from '@/lib/engine/format';
 import { abs } from '@/lib/engine/complex';
 
 export default function HomePage() {
+  /* le montage du hero : c'est le diviseur R₁–R₂, la porte d'entrée du produit.
+     On calcule son équivalent une fois ici et on passe les valeurs au schéma —
+     aucune valeur n'est écrite en dur dans le dessin. */
+  const heroTemplate = TEMPLATES[0];
+  const heroDoc = heroTemplate.build();
+  const heroEq = cachedEquivalent(heroDoc);
+  const heroSource = heroDoc.components.find((c) => c.kind === 'vsource');
+  const heroResistors = heroDoc.components.filter((c) => c.kind === 'resistor');
+  const hero = {
+    vth: heroEq.ok ? formatPhasor(heroEq.vth) : '—',
+    rth: heroEq.ok ? formatSI(abs(heroEq.rth), 'Ω') : '—',
+    inorton: heroEq.ok ? formatPhasor(heroEq.inorton, 'A') : '—',
+    check: `${heroEq.verificationErrorPct.toFixed(1).replace('.', ',')} %`,
+    values: {
+      e: heroSource ? formatSI(heroSource.value, 'V') : '—',
+      r1: heroResistors[0] ? formatSI(heroResistors[0].value, 'Ω') : '—',
+      r2: heroResistors[1] ? formatSI(heroResistors[1].value, 'Ω') : '—',
+    },
+  };
+
   const showcase = TEMPLATES.slice(0, 5).map((t) => {
     const doc = t.build();
     const eq = cachedEquivalent(doc);
@@ -73,74 +93,73 @@ export default function HomePage() {
               avec vérification croisée par court-circuit. Travaillez à plusieurs avec un code à 5 chiffres.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href="/studio" className="btn btn-primary">
-                <Zap size={16} /> Ouvrir le studio
+            {/* Trois actions, deux niveaux : une entrée principale, puis un
+                groupe compact pour les deux portes secondaires. Les bordures
+                mitoyennes remplacent trois boutons flottants de même poids. */}
+            <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
+              <Link
+                href="/studio"
+                className="btn btn-primary group h-11 gap-2.5 px-5 text-[14px] shadow-glow-sm"
+              >
+                <Zap size={16} className="shrink-0" />
+                Ouvrir le studio
+                <ArrowRight size={15} className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
-              <Link href="/bibliotheque" className="btn">
-                <Layers size={16} /> Explorer les {TEMPLATES.length} montages
-              </Link>
-              <Link href="/agents" className="btn btn-ghost text-spark-violet">
-                <Sparkles size={16} /> Agents IA <ArrowRight size={14} />
-              </Link>
+              <div className="flex items-stretch divide-x divide-line/60 overflow-hidden rounded-xl border border-line/70 bg-ink-900/60">
+                <Link
+                  href="/bibliotheque"
+                  className="flex h-11 items-center gap-2 px-3.5 text-[12.5px] font-medium text-fg-soft transition hover:bg-ink-800/80 hover:text-fg"
+                >
+                  <Layers size={14} className="shrink-0 text-spark-cyan" />
+                  {TEMPLATES.length} montages
+                </Link>
+                <Link
+                  href="/agents"
+                  className="flex h-11 items-center gap-2 px-3.5 text-[12.5px] font-medium text-fg-soft transition hover:bg-ink-800/80 hover:text-fg"
+                >
+                  <Sparkles size={14} className="shrink-0 text-spark-violet" />
+                  Agents IA
+                  <ArrowRight size={12} className="shrink-0 opacity-50" />
+                </Link>
+              </div>
             </div>
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-fg-mute">
+              <span>Sans installation</span>
+              <span className="text-fg-mute/40">·</span>
+              <span>aucune clé d’API</span>
+              <span className="text-fg-mute/40">·</span>
+              <span>résultat recoupé par court-circuit</span>
+            </p>
 
-            <dl className="mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-line/60 pt-5">
+            <dl className="mt-9 grid max-w-xl grid-cols-3 border-t border-line/60">
               {[
-                { label: 'Moteur', value: 'MNA exact', sub: 'contin./sinusoïdal' },
+                { label: 'Moteur', value: 'MNA exact', sub: 'contin. / sinusoïdal' },
                 { label: 'Montages', value: String(TEMPLATES.length), sub: 'validés analytiquement' },
                 { label: 'Collaboratif', value: '5 chiffres', sub: 'code d’atelier' },
               ].map((item) => (
-                <div key={item.label}>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-mute">
+                <div key={item.label} className="px-4 py-4 first:pl-0 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-line/50">
+                  <dt className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-fg-mute">
                     {item.label}
                   </dt>
-                  <dd className="mt-1 text-lg font-semibold tracking-tight text-fg">{item.value}</dd>
-                  <dd className="text-[11px] text-fg-mute">{item.sub}</dd>
+                  <dd className="mt-1.5 text-[17px] font-semibold leading-none tracking-tight text-fg">
+                    {item.value}
+                  </dd>
+                  <dd className="mt-1 text-[10.5px] leading-tight text-fg-mute">{item.sub}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
-          {/* aperçu : le diviseur de tension */}
+          {/* aperçu : le montage *et* son équivalent, calculés par le moteur */}
           <div className="animate-fade-up [animation-delay:120ms]">
-            <div className="panel relative overflow-hidden">
-              <div className="flex items-center justify-between border-b border-line/60 px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-spark-coral/80" />
-                  <span className="h-2 w-2 rounded-full bg-spark-amber/80" />
-                  <span className="h-2 w-2 rounded-full bg-spark-green/80" />
-                  <span className="ml-2 font-mono text-[10.5px] text-fg-mute">studio · diviseur-thevenin.circ</span>
-                </div>
-                <span className="chip border-spark-green/30 bg-spark-green/10 text-spark-green">
-                  <span className="h-1 w-1 rounded-full bg-spark-green" /> en direct
-                </span>
-              </div>
-              <div className="relative canvas-grid bg-ink-950/50">
-                <div className="h-[260px] p-2">
-                  <CircuitThumbnail doc={showcase[0].doc} />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 divide-x divide-line/60 border-t border-line/60">
-                {[
-                  { label: 'U_th', value: showcase[0].vth, tone: 'text-spark-cyan' },
-                  { label: 'Z_th', value: showcase[0].rth, tone: 'text-spark-violet' },
-                  { label: 'I_N', value: '12 mA', tone: 'text-spark-amber' },
-                ].map((metric) => (
-                  <div key={metric.label} className="px-3 py-2.5">
-                    <p className="font-mono text-[9px] uppercase tracking-wider text-fg-mute">{metric.label}</p>
-                    <p className={`font-mono text-[13px] ${metric.tone}`}>{metric.value}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-2 border-t border-line/60 px-4 py-2">
-                <span className="chip">E = 12 V</span>
-                <span className="chip">R₁ = R₂ = 1 kΩ</span>
-                <Link href="/studio?template=thevenin-serie" className="ml-auto flex items-center gap-1 text-[11px] text-spark-cyan hover:underline">
-                  ouvrir <ArrowUpRight size={11} />
-                </Link>
-              </div>
-            </div>
+            <HeroEquivalent
+              vth={hero.vth}
+              rth={hero.rth}
+              inorton={hero.inorton}
+              check={hero.check}
+              values={hero.values}
+              href={`/studio?template=${heroTemplate.slug}`}
+            />
           </div>
         </div>
       </section>
@@ -151,7 +170,7 @@ export default function HomePage() {
           <div>
             <p className="label-xs">Bibliothèque de montages</p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-              Dix familles, dix équivalents
+              Dix montages, dix équivalents calculés
             </h2>
             <p className="mt-1 max-w-2xl text-[13px] text-fg-soft">
               Chaque tuile est un montage réel, résolu par le moteur : la valeur affichée est calculée au chargement de
@@ -159,7 +178,7 @@ export default function HomePage() {
             </p>
           </div>
           <Link href="/bibliotheque" className="btn btn-sm">
-            Voir la bibliothèque <ArrowRight size={13} />
+            Les {TEMPLATES.length} montages <ArrowRight size={13} />
           </Link>
         </div>
 
@@ -185,6 +204,7 @@ export default function HomePage() {
                             : 'vsource'
                     }
                     size={92}
+                    variant="iec"
                   />
                 </div>
                 <span className="absolute right-2 top-2 rounded border border-line/60 bg-ink-900/80 px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-fg-mute">
@@ -225,6 +245,7 @@ export default function HomePage() {
                             : 'capacitor'
                     }
                     size={92}
+                    variant="iec"
                   />
                 </div>
                 <span className="absolute right-2 top-2 rounded border border-line/60 bg-ink-900/80 px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-fg-mute">
@@ -246,6 +267,17 @@ export default function HomePage() {
 
       {/* ------------------------------------------------------------- FEATURES */}
       <section className="mx-auto max-w-[1500px] px-4 pb-16 sm:px-6">
+        {/* la grille de cartes n'avait aucun titre : on ouvre la section comme
+            les autres, sinon six cartes arrivent sans annonce. */}
+        <div className="mb-5 border-t border-line/40 pt-10">
+          <p className="label-xs">Ce que fait le studio</p>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-2xl font-semibold tracking-tight">Un laboratoire, pas une maquette</h2>
+            <p className="max-w-md text-[12.5px] leading-relaxed text-fg-mute">
+              Tout ce qui suit tourne dans la même page : la grille, le solveur, la visio et les exports.
+            </p>
+          </div>
+        </div>
         <div className="grid gap-3 lg:grid-cols-3">
           {[
             {

@@ -24,12 +24,20 @@ export function TileGlyph({
   kind,
   size = 96,
   muted = false,
+  variant = 'sigil',
 }: {
   shape: 'circle' | 'hex' | 'shield' | 'badge';
   accent: Accent;
   kind: keyof typeof COMPONENT_META;
   size?: number;
   muted?: boolean;
+  /**
+   * `sigil` (défaut) : le symbole stylisé d'origine, conservé pour les pages
+   * qui l'utilisent déjà. `iec` : les symboles normalisés du studio et du
+   * cartouche d'export (résistance en rectangle, source en pile à deux
+   * plaques…), pour que la vitrine montre les mêmes dipôles que l'atelier.
+   */
+  variant?: 'sigil' | 'iec';
 }) {
   const tone = ACCENT[accent];
   const stroke = muted ? 'rgba(140,160,190,.5)' : tone.main;
@@ -82,10 +90,88 @@ export function TileGlyph({
       <circle cx="50" cy="50" r="49" fill={`url(#fill-${id})`} />
       <g filter={`url(#glow-${id})`} opacity={muted ? 0.55 : 1}>
         {outline}
-        <InnerSymbol kind={kind} color={stroke} accent={alt} />
+        {variant === 'iec' ? (
+          <IecSymbol kind={kind} color={stroke} accent={alt} />
+        ) : (
+          <InnerSymbol kind={kind} color={stroke} accent={alt} />
+        )}
       </g>
     </svg>
   );
+}
+
+/** symboles CEI : mêmes formes que le canvas du studio et les exports */
+function IecSymbol({ kind, color, accent }: { kind: keyof typeof COMPONENT_META; color: string; accent: string }) {
+  const s = { stroke: color, strokeWidth: 1.9, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const body = 'rgba(6,11,20,.85)';
+  switch (kind) {
+    case 'vsource':
+      return (
+        <g {...s}>
+          <line x1="20" y1="50" x2="42" y2="50" />
+          <line x1="58" y1="50" x2="80" y2="50" />
+          <line x1="42" y1="36" x2="42" y2="64" strokeWidth="2.1" />
+          <line x1="58" y1="42" x2="58" y2="58" strokeWidth="3" />
+          <line x1="38" y1="29" x2="46" y2="29" stroke={accent} strokeWidth="1.2" opacity=".75" />
+          <line x1="42" y1="25" x2="42" y2="33" stroke={accent} strokeWidth="1.2" opacity=".75" />
+        </g>
+      );
+    case 'isource':
+      return (
+        <g {...s}>
+          <line x1="22" y1="50" x2="34" y2="50" />
+          <line x1="66" y1="50" x2="78" y2="50" />
+          <circle cx="50" cy="50" r="16" fill={body} />
+          <line x1="50" y1="59" x2="50" y2="41" />
+          <path d={`M 46 ${46} L 50 ${40} L 54 ${46}`} />
+        </g>
+      );
+    case 'resistor':
+      return (
+        <g {...s}>
+          <line x1="20" y1="50" x2="32" y2="50" />
+          <line x1="68" y1="50" x2="80" y2="50" />
+          <rect x="32" y="41" width="36" height="18" rx="2" fill={body} stroke={color} strokeWidth="1.9" />
+          <rect x="37" y="45" width="26" height="10" rx="1" fill={color} opacity=".1" stroke="none" />
+        </g>
+      );
+    case 'inductor':
+      return (
+        <g {...s}>
+          <line x1="20" y1="50" x2="30" y2="50" />
+          <line x1="70" y1="50" x2="80" y2="50" />
+          <path d="M30 50 a 5 5 0 0 1 10 0 a 5 5 0 0 1 10 0 a 5 5 0 0 1 10 0 a 5 5 0 0 1 10 0" />
+          <line x1="32" y1="41" x2="68" y2="41" stroke={accent} strokeWidth="1.1" opacity=".55" />
+        </g>
+      );
+    case 'capacitor':
+      return (
+        <g {...s}>
+          <line x1="20" y1="50" x2="45" y2="50" />
+          <line x1="55" y1="50" x2="80" y2="50" />
+          <line x1="45" y1="36" x2="45" y2="64" strokeWidth="2.1" />
+          <line x1="55" y1="36" x2="55" y2="64" strokeWidth="2.1" />
+        </g>
+      );
+    case 'switch':
+      return (
+        <g {...s}>
+          <line x1="22" y1="50" x2="38" y2="50" />
+          <line x1="62" y1="50" x2="78" y2="50" />
+          <circle cx="38" cy="50" r="2.6" fill={color} stroke="none" />
+          <circle cx="62" cy="50" r="2.6" fill={color} stroke="none" />
+          <line x1="38" y1="50" x2="60" y2="38" />
+        </g>
+      );
+    default:
+      return (
+        <g {...s}>
+          <line x1="20" y1="50" x2="80" y2="50" />
+          <circle cx="30" cy="50" r="2.8" fill={color} stroke="none" />
+          <circle cx="70" cy="50" r="2.8" fill={color} stroke="none" />
+        </g>
+      );
+  }
 }
 
 function InnerSymbol({ kind, color, accent }: { kind: keyof typeof COMPONENT_META; color: string; accent: string }) {
