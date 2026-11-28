@@ -99,6 +99,25 @@ check(
   JSON.stringify(bobCursor ?? null),
 );
 
+/* --------------------------- geste en cours : le tracé du pair est relayé */
+await api(`/api/rooms/${code}/cursor`, {
+  method: 'POST',
+  body: JSON.stringify({
+    x: 5,
+    y: 1,
+    tool: 'place',
+    draft: { ax: 4, ay: 4, bx: 8, by: 4 },
+    activity: 'trace un fil',
+  }),
+}, bob.cookie);
+const withDraft = await api(`/api/rooms/${code}`, {}, alice.cookie);
+const draftCursor = (withDraft.body?.participants ?? []).find((p) => p.id === bob.id)?.cursor;
+check(
+  'le tracé en cours est relayé',
+  draftCursor?.draft?.ax === 4 && draftCursor?.draft?.bx === 8,
+  JSON.stringify(draftCursor?.draft ?? null),
+);
+
 /* -------------------------------------------------- flux SSE côté Alice */
 const controller = new AbortController();
 const events = [];

@@ -333,6 +333,9 @@ export function StudioShell({
       vh: number;
       hover: string | null;
       tool: string;
+      pressed?: boolean;
+      /** tracé en cours (le pair voit le geste se dessiner) */
+      draft?: { ax: number; ay: number; bx: number; by: number } | null;
     }) => {
       collaboration?.publishCursor({ ...payload, activity });
     },

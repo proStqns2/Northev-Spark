@@ -62,6 +62,16 @@ const cursorBodySchema = z.object({
   selection: z.string().max(24).nullable().optional(),
   /** style de pointeur annoncé par le client */
   pointer: z.string().max(24).optional(),
+  /** geste en cours : extrémités en cellules de grille */
+  draft: z
+    .object({
+      ax: z.number().finite(),
+      ay: z.number().finite(),
+      bx: z.number().finite(),
+      by: z.number().finite(),
+    })
+    .nullable()
+    .optional(),
   at: z.number().finite().optional(),
   activity: z.string().max(80).optional(),
   idle: z.boolean().optional(),
@@ -474,6 +484,7 @@ export const roomRoutes: ApiRoute[] = [
           pressed: data.pressed,
           selection: data.selection ?? null,
           pointer: data.pointer,
+          draft: data.draft ?? null,
           at: Date.now(),
         };
 

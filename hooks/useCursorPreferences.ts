@@ -23,6 +23,10 @@ export interface CursorPreferences {
   labels: boolean;
   /** pastilles micro / caméra sur chaque curseur */
   call: boolean;
+  /** cadre autour du dipôle que le pair a sélectionné */
+  peerSelection: boolean;
+  /** aperçu du tracé en cours du pair (fil tiré, dipôle en pose) */
+  peerDraft: boolean;
   /** 0.8 → 1.4 */
   scale: number;
 }
@@ -33,6 +37,8 @@ export const CURSOR_DEFAULTS: CursorPreferences = {
   viewports: true,
   labels: true,
   call: true,
+  peerSelection: true,
+  peerDraft: true,
   scale: 1,
 };
 
@@ -60,6 +66,9 @@ function read(): void {
       viewports: typeof parsed.viewports === 'boolean' ? parsed.viewports : state.viewports,
       labels: typeof parsed.labels === 'boolean' ? parsed.labels : state.labels,
       call: typeof parsed.call === 'boolean' ? parsed.call : state.call,
+      peerSelection:
+        typeof parsed.peerSelection === 'boolean' ? parsed.peerSelection : state.peerSelection,
+      peerDraft: typeof parsed.peerDraft === 'boolean' ? parsed.peerDraft : state.peerDraft,
       scale:
         typeof parsed.scale === 'number' && parsed.scale >= 0.8 && parsed.scale <= 1.4
           ? parsed.scale

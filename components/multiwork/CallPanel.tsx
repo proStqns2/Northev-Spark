@@ -37,7 +37,7 @@ function attachStream(element: HTMLVideoElement | null, stream: MediaStream | nu
   }
 }
 
-function LocalTile({ call, compact }: { call: CallApi; compact: boolean }) {
+export function LocalTile({ call, compact }: { call: CallApi; compact: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
     attachStream(ref.current, call.localStream);
@@ -85,7 +85,7 @@ function LocalTile({ call, compact }: { call: CallApi; compact: boolean }) {
   );
 }
 
-function RemoteTile({ peer, compact }: { peer: CallPeer; compact: boolean }) {
+export function RemoteTile({ peer, compact }: { peer: CallPeer; compact: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
     attachStream(ref.current, peer.stream);

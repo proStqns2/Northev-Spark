@@ -85,6 +85,11 @@ export interface CursorState {
   selection?: string | null;
   /** identifiant du pointeur (flèche, gomme…) pour styliser le curseur distant */
   pointer?: string;
+  /**
+   * Geste en cours (fil en cours de tracé, dipôle en cours de pose) :
+   * les pairs voient le tracé apparaître en direct, dans la couleur de l'auteur.
+   */
+  draft?: { ax: number; ay: number; bx: number; by: number } | null;
   /** horodatage côté client (ms) */
   at: number;
 }

@@ -110,6 +110,7 @@ export function openRoomStream(code: string, user: SessionUser): RoomStream {
             tool: cursor.tool ?? null,
             pointer: cursor.pointer ?? null,
             selection: cursor.selection ?? null,
+            draft: cursor.draft ?? null,
             pressed: Boolean(cursor.pressed),
             idle: age > CURSOR_TTL || Boolean(p.idle),
             fresh: age < 2500,
@@ -122,7 +123,9 @@ export function openRoomStream(code: string, user: SessionUser): RoomStream {
           (c) =>
             `${c.id}:${c.x.toFixed(1)}:${c.y.toFixed(1)}:${c.idle ? 1 : 0}:${c.tool ?? ''}:${
               c.selection ?? ''
-            }:${c.pressed ? 1 : 0}:${c.vw ? Math.round(c.vw) : 0}x${c.vh ? Math.round(c.vh) : 0}:${
+            }:${c.pressed ? 1 : 0}:${c.draft ? `${Math.round(c.draft.ax)},${Math.round(c.draft.ay)},${Math.round(c.draft.bx)},${Math.round(c.draft.by)}` : ''}:${
+              c.vw ? Math.round(c.vw) : 0
+            }x${c.vh ? Math.round(c.vh) : 0}:${
               c.media?.live ? (c.media.cam ? 'c' : '') + (c.media.mic ? 'm' : '') : ''
             }`,
         )

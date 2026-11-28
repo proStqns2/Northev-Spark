@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 // import explicite : les tests de rendu (tsx) n'appliquent pas le JSX automatique
 import React from 'react';
-import { Eye, MousePointerClick, Settings2, Video, Wind } from 'lucide-react';
+import { Eye, MousePointerClick, PenTool, Settings2, Target, Video, Wind } from 'lucide-react';
 import { useCursorPreferences, type CursorStyle } from '@/hooks/useCursorPreferences';
 
 /**
@@ -122,6 +122,18 @@ export function CursorPreferencesButton({ className }: { className?: string }) {
               label="micro / caméra"
               checked={prefs.call}
               onChange={(value) => update({ call: value })}
+            />
+            <Toggle
+              icon={<Target size={10} />}
+              label="sélection du pair"
+              checked={prefs.peerSelection}
+              onChange={(value) => update({ peerSelection: value })}
+            />
+            <Toggle
+              icon={<PenTool size={10} />}
+              label="tracé du pair en direct"
+              checked={prefs.peerDraft}
+              onChange={(value) => update({ peerDraft: value })}
             />
           </div>
 

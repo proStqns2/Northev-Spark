@@ -31,6 +31,8 @@ export interface LiveCursor {
   pressed?: boolean;
   /** dipôle sélectionné chez le pair */
   selection?: string | null;
+  /** geste en cours chez le pair (tracé d'un fil, pose d'un dipôle) */
+  draft?: { ax: number; ay: number; bx: number; by: number } | null;
   /** style de pointeur annoncé */
   pointer?: string | null;
   /** âge de la dernière mise à jour, en millisecondes */

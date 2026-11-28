@@ -45,6 +45,7 @@ import {
 } from '@/hooks/useCollaboration';
 import { useMediaCall } from '@/hooks/useMediaCall';
 import { CallPanel } from '@/components/multiwork/CallPanel';
+import { CallDock } from '@/components/multiwork/CallDock';
 import { sanitizeDoc } from '@/lib/studio/doc';
 import { TileGlyph } from '@/components/marketing/TileGlyph';
 import { cn, timeAgo } from '@/lib/utils';
@@ -510,9 +511,13 @@ export function MultiworkHub({ user, initialCode, rooms, projects, templates }: 
               }}
             />
 
-            {/* visio accessible sans ouvrir la colonne latérale : vignette repliée */}
-            <div className="absolute bottom-3 right-3 z-30">
-              <CallPanel call={call} variant="float" />
+            {/* les deux petits écrans de la visio, posés sur le plan */}
+            <div className="absolute bottom-3 right-3 z-30 flex flex-col items-end gap-1.5">
+              <CallDock
+                call={call}
+                peerWaiting={participants.some((p) => p.id !== user.id && p.media?.live)}
+              />
+              {call.joined ? null : <CallPanel call={call} variant="float" />}
             </div>
           </div>
 

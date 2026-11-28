@@ -19,6 +19,7 @@ import type { Reading } from '@/lib/engine/solver';
 import { cn } from '@/lib/utils';
 import { CursorOverlay, PresencePills } from './cursors/CursorOverlay';
 import { CursorPreferencesButton } from './cursors/CursorPreferences';
+import { PeerFocusLayer } from './cursors/PeerFocusLayer';
 import { useCursorPreferences } from '@/hooks/useCursorPreferences';
 import type { LiveCursor, LiveParticipant } from '@/hooks/useCollaboration';
 
@@ -56,6 +57,8 @@ interface Props {
     tool: string;
     /** bouton enfoncé : les pairs voient le clic, pas seulement le survol */
     pressed?: boolean;
+    /** geste en cours : les pairs voient le tracé se dessiner */
+    draft?: { ax: number; ay: number; bx: number; by: number } | null;
   }) => void;
   /** diffusion du curseur aux autres onglets (BroadcastChannel) */
   onTabCursor?: (x: number, y: number) => void;
@@ -497,6 +500,14 @@ export function CircuitCanvas({
       const vy = view.y / GRID;
       const vw = view.w / GRID;
       const vh = view.h / GRID;
+      // geste en cours : le fil qu'on est en train de tirer, ou l'ancre posée
+      const startCell = draft ? cellToPoint(draft.from) : anchor ? cellToPoint(anchor) : null;
+      const endCell = draft ? cellToPoint(draft.to) : hover ? cellToPoint(hover) : null;
+      const draftPayload =
+        startCell && endCell
+          ? { ax: startCell.x, ay: startCell.y, bx: endCell.x, by: endCell.y }
+          : null;
+
       onCursorMove({
         x: local.x / GRID,
         y: local.y / GRID,
@@ -506,10 +517,11 @@ export function CircuitCanvas({
         vh,
         hover: over ?? null,
         tool: tool.mode,
+        draft: draftPayload,
         ...(pressed === undefined ? {} : { pressed }),
       });
     },
-    [onCursorMove, onTabCursor, toSvg, view, tool.mode],
+    [anchor, cellToPoint, draft, hover, onCursorMove, onTabCursor, toSvg, view, tool.mode],
   );
 
   const handlePointerMoveWithPresence = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -830,6 +842,18 @@ export function CircuitCanvas({
           </g>
         ) : null}
       </svg>
+
+      {/* ------------- ce que font les pairs : sélection et tracé en cours ------------- */}
+      {collaborators.length ? (
+        <PeerFocusLayer
+          cursors={collaborators}
+          doc={doc}
+          toPx={gridToPixel}
+          showSelection={cursorPrefs.peerSelection}
+          showDraft={cursorPrefs.peerDraft}
+          followId={followId}
+        />
+      ) : null}
 
       {/* --------------------------- curseurs des collaborateurs --------------------------- */}
       <CursorOverlay
