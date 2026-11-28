@@ -13,7 +13,6 @@ import {
   Loader2,
   PlugZap,
   Server,
-  SlidersHorizontal,
   Terminal,
   Zap,
 } from 'lucide-react';
@@ -91,6 +90,18 @@ function MethodChip({ method }: { method: string }) {
 export function ExpressClient() {
   const [model, setModel] = useState<ValueModel | null>(null);
   const [health, setHealth] = useState<{ ok: boolean; version?: string; uptimeSec?: number } | null>(null);
+  /** état du service, vu du serveur (valable aussi derrière un aperçu déployé) */
+  const [service, setService] = useState<{
+    mode: 'express' | 'inline';
+    configured: boolean;
+    reachable: boolean;
+    url: string | null;
+    label: string;
+    hints?: string[];
+    latencyMs?: number | null;
+  } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [probe, setProbe] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,6 +122,50 @@ export function ExpressClient() {
       clearInterval(interval);
     };
   }, []);
+
+  /* état réel du service Express : sondé par le serveur, jamais depuis le navigateur */
+  const readService = useCallback(async (fresh = false) => {
+    try {
+      const response = await fetch(`/api/express/status${fresh ? '?fresh=1' : ''}`, {
+        cache: 'no-store',
+      });
+      if (!response.ok) return;
+      setService((await response.json()) as typeof service);
+    } catch {
+      /* le sondage est informatif : on ne casse rien s'il échoue */
+    }
+  }, []);
+
+  useEffect(() => {
+    void readService();
+    const interval = setInterval(() => void readService(), 15000);
+    return () => clearInterval(interval);
+  }, [readService]);
+
+  /** Appel de démonstration, relayé par le site (fonctionne en aperçu déployé). */
+  const testRelay = useCallback(async () => {
+    setChecking(true);
+    setProbe(null);
+    try {
+      const response = await fetch('/api/express/api/v1/health', { cache: 'no-store' });
+      const body = (await response.json()) as {
+        ok?: boolean;
+        service?: string;
+        engine?: string;
+        error?: string;
+      };
+      if (response.ok) {
+        setProbe(`relais OK · ${body.service ?? 'express'} · ${body.engine ?? ''}`.trim());
+      } else {
+        setProbe(body.error ?? `relais indisponible (HTTP ${response.status})`);
+      }
+    } catch (error) {
+      setProbe(error instanceof Error ? error.message : 'relais indisponible');
+    } finally {
+      setChecking(false);
+      void readService(true);
+    }
+  }, [readService]);
 
   const copy = useCallback((text: string) => {
     void navigator.clipboard?.writeText(text).then(() => {
@@ -280,18 +335,38 @@ export function ExpressClient() {
             </p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight">Un seul moteur, deux portes d’entrée</h2>
             <p className="mt-1 max-w-2xl text-[12.5px] text-fg-soft">
-              Le site relaie vers Express quand il tourne (<span className="font-mono text-[11px]">EXPRESS_URL</span>),
-              et calcule en local sinon — la barre de valeurs ne tombe jamais en panne. En production, lancez{' '}
-              <span className="font-mono text-[11px] text-spark-cyan">npm run express:start</span> à côté du site.
+              Le site trouve le service <strong>tout seul</strong> en local (<span className="font-mono text-[11px]">npm run express</span>),
+              le relaie via <span className="font-mono text-[11px]">/api/express</span>, et calcule lui-même quand il est
+              absent — la barre de valeurs ne tombe jamais en panne. En production, une variable{' '}
+              <span className="font-mono text-[11px]">EXPRESS_URL</span> suffit.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="chip">
-              <PlugZap size={11} className="text-spark-green" /> port 4001
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                'chip',
+                service?.mode === 'express'
+                  ? 'border-spark-green/40 bg-spark-green/10 text-spark-green'
+                  : service?.configured
+                    ? 'border-spark-amber/40 bg-spark-amber/10 text-spark-amber'
+                    : 'text-fg-mute',
+              )}
+              title={service?.label ?? 'sondage en cours'}
+            >
+              <PlugZap size={11} />
+              {service?.mode === 'express'
+                ? `relais Express${service.latencyMs ? ` · ${service.latencyMs} ms` : ''}`
+                : service?.configured
+                  ? 'Express configuré, muet'
+                  : 'moteur intégré Next'}
             </span>
-            <span className="chip">
-              <SlidersHorizontal size={11} className="text-spark-cyan" /> CORS aperçus + localhost
-            </span>
+            <button type="button" onClick={() => void testRelay()} className="btn btn-sm btn-ghost gap-1 text-[10.5px]">
+              <Activity size={11} className={checking ? 'animate-pulse' : undefined} />
+              {checking ? 'test…' : 'tester le relais'}
+            </button>
+            {service?.url ? (
+              <span className="chip font-mono text-[9.5px] text-fg-mute">{service.url}</span>
+            ) : null}
           </div>
         </div>
 
@@ -319,23 +394,35 @@ export function ExpressClient() {
         </div>
       </section>
 
-      {/* ---------------------------------------------------- appel direct ? */}
-      <section className="panel mt-4 flex flex-wrap items-center gap-3 px-4 py-3">
-        <Zap size={14} className="text-spark-amber" />
-        <p className="min-w-0 flex-1 text-[11.5px] leading-snug text-fg-soft">
-          Le navigateur peut aussi appeler Express <strong>directement</strong> : renseignez{' '}
-          <code className="text-spark-cyan">NEXT_PUBLIC_EXPRESS_URL</code> (par exemple{' '}
-          <code className="text-spark-cyan">https://4001-&lt;sandbox&gt;.e2b.app</code>) et la barre interroge le service
-          sans passer par Next. Le badge de la barre indique qui a répondu.
+      {/* -------------------------------------------------- état du relais */}
+      <section className="panel mt-4 space-y-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Zap size={14} className={service?.mode === 'express' ? 'text-spark-green' : 'text-spark-amber'} />
+          <p className="min-w-0 flex-1 text-[11.5px] leading-snug text-fg-soft">
+            Le navigateur n’appelle <strong>jamais</strong> <code>localhost:4001</code> : dans un aperçu déployé, cette
+            adresse désigne votre machine, pas le serveur. Le site relaie lui-même via{' '}
+            <code className="text-spark-cyan">/api/express/api/v1/…</code> — c’est ce que teste le bouton ci-dessus. Le
+            service reste joignable en direct pour un <code>curl</code> ou un tableur.
+          </p>
+          <a
+            href="/api/express/api/v1/health"
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-sm border-spark-cyan/40 bg-spark-cyan/10 text-spark-cyan"
+          >
+            /api/v1/health <ExternalLink size={11} />
+          </a>
+        </div>
+        <p className="text-[11px] leading-snug text-fg-mute">
+          <span className="text-fg-soft">{service?.label ?? 'sondage du service…'}</span>
+          {service?.hints?.length ? <> — {service.hints.join(' · ')}</> : null}
+          {probe ? (
+            <>
+              {' '}
+              <span className="font-mono text-[10.5px] text-spark-cyan">{probe}</span>
+            </>
+          ) : null}
         </p>
-        <a
-          href="http://localhost:4001"
-          target="_blank"
-          rel="noreferrer"
-          className="btn btn-sm border-spark-cyan/40 bg-spark-cyan/10 text-spark-cyan"
-        >
-          Documentation du service <ExternalLink size={11} />
-        </a>
       </section>
 
       <p className="mt-6 text-center text-[11px] text-fg-mute">

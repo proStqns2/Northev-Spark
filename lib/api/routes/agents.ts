@@ -4,6 +4,7 @@ import { agentCatalogue, runAgentLocally, type AgentId } from '@/lib/agents/runt
 import { AGENTS } from '@/lib/ai/agents';
 import type { CircuitDoc } from '@/lib/engine/types';
 import { bodyOf, fail } from '../helpers';
+import { expressStatus, expressTarget, forwardExpress } from '@/lib/express/service';
 
 /**
  * Agents — API du site (Next.js) avec délégation au service Express.
@@ -21,35 +22,14 @@ import { bodyOf, fail } from '../helpers';
  * l'intégration vérifiable depuis l'interface.
  */
 
-const EXPRESS_URL = (process.env.EXPRESS_URL ?? process.env.NEXT_PUBLIC_EXPRESS_URL ?? '')
-  .trim()
-  .replace(/\/$/, '');
-const FORWARD_TIMEOUT_MS = Number(process.env.EXPRESS_TIMEOUT_MS ?? 1800);
-
 const isAgentId = (value: string): value is AgentId => AGENTS.some((agent) => agent.id === value);
 
-async function forward(path: string, init: { method: 'GET' | 'POST'; body?: unknown }): Promise<unknown | null> {
-  if (!EXPRESS_URL) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${EXPRESS_URL}${path}`, {
-      method: init.method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(process.env.EXPRESS_SERVICE_KEY ? { 'x-spark-key': process.env.EXPRESS_SERVICE_KEY } : {}),
-      },
-      body: init.method === 'POST' ? JSON.stringify(init.body ?? {}) : undefined,
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+/** Relais vers le service Express (découvert automatiquement, cf. lib/express/service). */
+async function forward(
+  path: string,
+  init: { method: 'GET' | 'POST'; body?: unknown },
+): Promise<unknown | null> {
+  return forwardExpress(path, init);
 }
 
 export const agentRoutes: ApiRoute[] = [
@@ -63,7 +43,12 @@ export const agentRoutes: ApiRoute[] = [
       return reply.send({
         ok: true,
         servedBy: remote ? 'express' : 'next',
-        express: { configured: Boolean(EXPRESS_URL), reachable: Boolean(remote) },
+        express: {
+          configured: Boolean(expressTarget()),
+          reachable: Boolean(remote),
+          url: expressTarget()?.url ?? null,
+          source: expressTarget()?.source ?? null,
+        },
         agents: agentCatalogue(),
       });
     },
@@ -73,17 +58,18 @@ export const agentRoutes: ApiRoute[] = [
     'GET',
     '/api/agents/health',
     async (_request, reply) => {
-      const started = Date.now();
-      const remote = await forward('/api/v1/health', { method: 'GET' });
+      const status = await expressStatus(process.env, { fresh: true });
       reply.header('Cache-Control', 'no-store');
       return reply.send({
         ok: true,
         next: { alive: true },
         express: {
-          configured: Boolean(EXPRESS_URL),
-          reachable: Boolean(remote),
-          latencyMs: Date.now() - started,
-          url: EXPRESS_URL || null,
+          configured: status.configured,
+          reachable: status.reachable,
+          latencyMs: status.latencyMs,
+          url: status.url,
+          source: status.source,
+          mode: status.mode,
         },
       });
     },
@@ -113,7 +99,9 @@ export const agentRoutes: ApiRoute[] = [
         return reply.send({
           ok: true,
           servedBy: 'next',
-          fallbackReason: EXPRESS_URL ? 'service Express injoignable ou en erreur' : 'EXPRESS_URL non défini',
+          fallbackReason: expressTarget()
+            ? 'service Express injoignable ou en erreur'
+            : 'aucun service Express configuré (définissez EXPRESS_URL)',
           outcome,
         });
       } catch (error) {

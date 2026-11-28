@@ -3,6 +3,7 @@ import type { ApiRoute } from '../http';
 import { VALUE_DEFAULTS, VALUE_RANGES, buildValueModel } from '@/lib/express/model';
 import { normalizeValueInput, validateValueInput } from '@/lib/express/params';
 import { bodyOf, fail } from '../helpers';
+import { forwardExpress } from '@/lib/express/service';
 
 /**
  * Barre de valeurs R · C · L — API du site.
@@ -14,40 +15,11 @@ import { bodyOf, fail } from '../helpers';
  *     reste alors le leader du montage, et la réponse porte `source: 'express'`.
  */
 
-const EXPRESS_URL = (process.env.EXPRESS_URL ?? process.env.NEXT_PUBLIC_EXPRESS_URL ?? '')
-  .trim()
-  .replace(/\/$/, '');
-const FORWARD_TIMEOUT_MS = 2500;
-
-const hasExpress = () => Boolean(EXPRESS_URL);
-
-async function forwardToExpress(
+// le service est découvert automatiquement (env, sinon 127.0.0.1:4001 en local)
+const forwardToExpress = (
   path: string,
   init: { method: 'GET' | 'POST'; body?: unknown; query?: string },
-): Promise<unknown | null> {
-  if (!hasExpress()) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
-  try {
-    const query = init.query ? `?${init.query}` : '';
-    const response = await fetch(`${EXPRESS_URL}${path}${query}`, {
-      method: init.method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(process.env.EXPRESS_SERVICE_KEY ? { 'x-spark-key': process.env.EXPRESS_SERVICE_KEY } : {}),
-      },
-      body: init.method === 'POST' ? JSON.stringify(init.body ?? {}) : undefined,
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+) => forwardExpress(path, init);
 
 export const valueRoutes: ApiRoute[] = [
   [

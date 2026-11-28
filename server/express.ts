@@ -381,11 +381,34 @@ function serialize(model: ValueModel) {
 }
 
 const server = app.listen(PORT, HOST, () => {
+  const local = `http://127.0.0.1:${PORT}`;
   console.log(`▸ Service Express sur http://${HOST}:${PORT}`);
   console.log(`  · analyse   POST /api/v1/analyze   · GET /api/v1/analyze?r=1k&c=100n&l=10m`);
   console.log(`  · vignette  POST /api/v1/preview`);
+  console.log(`  · santé     GET  ${local}/api/v1/health`);
+  console.log(`  · relais    le site le trouve tout seul : ${local}/api/express  (aucune variable à définir)`);
   if (SERVICE_KEY) console.log('  · en-tête x-spark-key requis pour les POST');
   if (NEXT_URL) console.log(`  · relais Next → ${NEXT_URL}`);
+});
+
+/**
+ * Un port déjà pris est la panne la plus fréquente (deux `npm run express`,
+ * ou une instance oubliée). On explique quoi faire au lieu d'un stack trace.
+ */
+server.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`✗ Le port ${PORT} est déjà occupé.`);
+    console.error('  · vérifiez ce qui écoute :  ss -ltnp | grep ' + PORT);
+    console.error(`  · ou choisissez un autre port :  EXPRESS_PORT=${PORT + 1} npm run express`);
+    console.error('  · le site continue de fonctionner avec son moteur intégré en attendant.');
+    process.exit(1);
+  }
+  if (error.code === 'EACCES') {
+    console.error(`✗ Droit refusé sur le port ${PORT}. Essayez EXPRESS_PORT=4001.`);
+    process.exit(1);
+  }
+  console.error('✗ Service Express :', error.message);
+  process.exit(1);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
