@@ -152,6 +152,8 @@ export default function HomePage() {
           </div>
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(var(--ink-950)/0.78)_0%,rgb(var(--ink-950)/0.18)_36%,rgb(var(--ink-950)/0.66)_80%,rgb(var(--ink-950))_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--ink-950))_0%,rgb(var(--ink-950)/0.9)_30%,rgb(var(--ink-950)/0.3)_56%,transparent_76%)]" />
+          {/* sur téléphone le texte occupe toute la largeur : on remonte le voile */}
+          <div className="absolute inset-0 bg-ink-950/55 sm:bg-ink-950/0" />
         </div>
         <div aria-hidden className="cover-floor" />
 
@@ -275,7 +277,7 @@ export default function HomePage() {
 
           <div className="cover-rule mt-8" />
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
             {tiles.map((item) => (
               <Link
                 key={item.template.slug}
@@ -412,6 +414,7 @@ export default function HomePage() {
           </div>
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(var(--ink-950)/0.9)_0%,rgb(var(--ink-950)/0.42)_44%,rgb(var(--ink-950)/0.92)_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--ink-950)/0.96)_0%,rgb(var(--ink-950)/0.55)_46%,transparent_78%)]" />
+          <div className="absolute inset-0 bg-ink-950/50 sm:bg-ink-950/0" />
         </div>
         <div aria-hidden className="cover-floor" style={{ opacity: 0.8 }} />
         <div aria-hidden className="cover-grain" />
