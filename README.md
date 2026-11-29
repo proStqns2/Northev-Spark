@@ -1,9 +1,37 @@
-# ⚡ Northev Spark
+<div align="center">
+
+<h1>⚡ Northev Spark</h1>
+
+<p>
+  <b>Studio de montages électriques &amp; équivalents Thévenin / Norton</b><br/>
+  collaboration temps réel · historique en base de données · agents IA spécialisés
+</p>
+
+<p>
+  <a href="https://northev-spark-seven.vercel.app">
+    <img src="https://img.shields.io/badge/OUVRIR_LE_SITE-northev--spark--seven.vercel.app-ff6a2b?style=for-the-badge&logo=vercel&logoColor=0b0f1a" alt="Ouvrir le site en ligne — northev-spark-seven.vercel.app" height="34"/>
+  </a>
+</p>
+
+<p><sub><b>PROJET CONÇU ET DÉVELOPPÉ PAR</b></sub></p>
+
+<p>
+  <img src="https://img.shields.io/badge/RYAD-YAZIDI-ff6a2b?style=for-the-badge&labelColor=0b0f1a" alt="Ryad Yazidi" height="31"/>
+  <img src="https://img.shields.io/badge/ALI-AMESSAFI-35e0d1?style=for-the-badge&labelColor=0b0f1a" alt="Ali Ameassafi" height="31"/>
+  <img src="https://img.shields.io/badge/YACINE-OUHBOUT-a77bff?style=for-the-badge&labelColor=0b0f1a" alt="Yacine Ouhbout" height="31"/>
+</p>
+
+<p><sub>RYAD YAZIDI &nbsp;·&nbsp; ALI AMESSAFI &nbsp;·&nbsp; YACINE OUHBOUT</sub></p>
+
+<p><sub>Next.js 15 · TypeScript · Tailwind · solveur nodal écrit de zéro</sub></p>
+
+</div>
+
+---
 
 **Studio de montages électriques & équivalents Thévenin / Norton**, avec collaboration temps réel, historique en base de données et agents IA spécialisés.
 
-> **🌐 Site en ligne : [northev-spark-seven.vercel.app](https://northev-spark-seven.vercel.app)**
-> Rien à installer — le studio, la bibliothèque et l'atelier collaboratif tournent déjà.
+**🌐 En ligne : <https://northev-spark-seven.vercel.app>** — rien à installer, le studio, la bibliothèque et l'atelier collaboratif tournent déjà.
 
 Construit avec **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS** et un **solveur nodal complexe** écrit de zéro — aucune bibliothèque de simulation : chaque résultat affiché est calculé, puis recoupé par une vérification indépendante.
 
@@ -394,3 +422,13 @@ Chaque broche est un **nœud de grille** : deux broches posées sur la même cas
 - Régime sinusoïdal **établi uniquement** (pas de régime transitoire ni de simulation temporelle).
 - Les transformateurs, mutuelles et composants non linéaires (diodes) ne sont pas modélisés.
 - Trois champs `import` (texte, JSON, gabarit) valident les données par **Zod** avant toute résolution.
+
+---
+
+## Équipe & crédits
+
+| | |
+|---|---|
+| **Conception & développement** | **RYAD YAZIDI** · **ALI AMESSAFI** · **YACINE OUHBOUT** |
+| **Site en ligne** | <https://northev-spark-seven.vercel.app> |
+| **Visuels** | page de garde : `public/media/cover-beam*.jpg` · hub `/premium` : `public/media/iron-man-bg.jpg` (visuel *Avengers* fourni pour la démonstration) |
