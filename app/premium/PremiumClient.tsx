@@ -153,13 +153,7 @@ export function PremiumClient({ user, circuitDoc, circuitName, providers, initia
   }
 
   return (
-    <>
-      {/* fond animé : armure + voile de lisibilité + balayage de reflet */}
-      <div className="premium-stage__media" aria-hidden="true" />
-      <div className="premium-stage__veil" aria-hidden="true" />
-      <div className="premium-stage__sheen" aria-hidden="true" />
-
-      <div className="relative z-10 mx-auto max-w-[1500px] px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6">
       <header className="relative overflow-hidden rounded-2xl border border-spark-violet/25 bg-gradient-to-br from-ink-900 via-ink-850 to-ink-900 p-6 sm:p-8">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-spark-violet/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-spark-cyan/10 blur-3xl" />
@@ -521,8 +515,7 @@ export function PremiumClient({ user, circuitDoc, circuitName, providers, initia
           </div>
         </aside>
       </div>
-      </div>
-    </>
+    </div>
   );
 }
 
